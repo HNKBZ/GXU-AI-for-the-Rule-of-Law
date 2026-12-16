@@ -1,0 +1,23 @@
+{
+  "name": "gxu-ai-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "db:init": "node --env-file-if-exists=.env scripts/init-db.mjs",
+    "start": "node --env-file-if-exists=.env src/server.mjs",
+    "mock": "node scripts/mock.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:integration": "node --test test/mysql.integration.mjs"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "mysql2": "^3.27.0",
+    "nodemailer": "^10.6.7"
+  }
+}

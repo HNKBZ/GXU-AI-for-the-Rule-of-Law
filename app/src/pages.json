@@ -1,0 +1,17 @@
+{
+  "pages": [
+    {
+      "path": "pages/register/index",
+      "style": {
+        "navigationBarTitleText": "法镜 AI",
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "法镜 AI",
+    "navigationBarBackgroundColor": "#c3dedd",
+    "backgroundColor": "#ffffff"
+  }
+}
