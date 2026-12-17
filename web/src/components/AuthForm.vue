@@ -45,7 +45,7 @@ async function submit() {
 
 <template>
   <form novalidate @submit.prevent="submit">
-    <h1 class="visually-hidden">{{ MODES[auth.mode].label }}法镜 AI</h1>
+    <h1 class="visually-hidden">{{ MODES[auth.mode].label }}桂法智鉴</h1>
     <div class="modes" role="group" aria-label="选择登录或注册">
       <button
         v-for="(item, key) in MODES" :key="key" type="button" :aria-pressed="auth.mode === key"

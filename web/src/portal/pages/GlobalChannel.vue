@@ -1,0 +1,171 @@
+<script setup>
+import { computed, ref } from 'vue';
+import ChannelHero from '../components/ChannelHero.vue';
+import GameSlot from '../components/GameSlot.vue';
+import SpeakButton from '../components/SpeakButton.vue';
+import WordSphere from '../components/WordSphere.vue';
+import { ASEAN, ASEAN_LEVEL, CHANNELS, GOVERNANCE, NEWS, NEWS_CATEGORIES } from '../data/content.js';
+import { lawsOf } from '../data/laws.js';
+import { record } from '../store.js';
+
+const channel = CHANNELS.find(c => c.id === 'global');
+
+// ---- 资讯中心 ----
+const category = ref('domestic');
+const word = ref('');
+const syncing = ref(false);
+const syncedAt = ref(new Date());
+const news = computed(() => NEWS.filter(n => (word.value ? n.words.includes(word.value) : n.category === category.value)));
+function setCategory(id) { category.value = id; word.value = ''; record('global', 'news'); }
+function pickWord(w) { word.value = w; record('global', 'words'); }
+function sync() {
+  syncing.value = true;
+  setTimeout(() => { syncing.value = false; syncedAt.value = new Date(); }, 800);
+}
+const speakText = n => n.title + '。事件速览：' + n.brief + '。思政微评：' + n.comment;
+
+// ---- 东盟地图 ----
+const W = 680;
+const H = 520;
+const xy = (lon, lat) => [(lon - 92) / 34 * W, (42 - lat) / 52 * H];
+const hub = xy(108.37, 22.82);
+const beijing = xy(116.4, 39.9);
+const ZONES = [
+  { name: '南宁片区', lon: 108.37, lat: 22.82 },
+  { name: '钦州港片区', lon: 108.62, lat: 21.95 },
+  { name: '崇左片区', lon: 107.36, lat: 22.38 },
+];
+const country = ref(ASEAN[0]);
+function selectCountry(c) { country.value = c; record('global', 'map'); }
+const curve = c => {
+  const [x, y] = xy(c.lon, c.lat);
+  const mx = (hub[0] + x) / 2 + (y - hub[1]) * 0.18;
+  const my = (hub[1] + y) / 2 - (x - hub[0]) * 0.18;
+  return `M${hub[0]},${hub[1]} Q${mx},${my} ${x},${y}`;
+};
+
+// ---- 态势统计 ----
+const stats = computed(() => NEWS_CATEGORIES.map(c => {
+  const items = NEWS.filter(n => n.category === c.id);
+  return { name: c.name, count: items.length, heat: Math.round(items.reduce((s, n) => s + n.heat, 0) / items.length) };
+}));
+const words = [...new Set(NEWS.flatMap(n => n.words))];
+
+const showMatrix = () => record('global', 'matrix');
+</script>
+
+<template>
+  <ChannelHero :channel="channel" intro="紧扣“统筹推进国内法治和涉外法治”，实时汇聚全球与国内法治热点，突出广西面向东盟开放合作的区位特色。" />
+  <div class="wrap page-body">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>国内外实时法治资讯中心</h2>
+        <span class="aside">同步于 {{ syncedAt.toLocaleTimeString('zh-CN', { hour12: false }) }} <button class="btn small" type="button" :disabled="syncing" style="margin-left:8px" @click="sync">{{ syncing ? '同步中…' : '实时更新' }}</button></span>
+      </div>
+      <div class="tabs" role="tablist">
+        <button v-for="c in NEWS_CATEGORIES" :key="c.id" role="tab" type="button" :aria-selected="!word && category === c.id" @click="setCategory(c.id)">{{ c.name }}</button>
+        <span v-if="word" class="chip gold">热词：{{ word }} <button type="button" aria-label="清除热词筛选" @click="word = ''">✕</button></span>
+      </div>
+      <div class="news-grid" :style="{ opacity: syncing ? .45 : 1 }">
+        <article v-for="n in news" :key="n.id" class="news-card">
+          <div class="top">
+            <span class="muted small">{{ n.date }}</span>
+            <h3>{{ n.title }}</h3>
+          </div>
+          <div class="news-part"><b>事件速览</b>{{ n.brief }}</div>
+          <div class="news-part"><b>涉案法条</b>
+            <span v-if="!n.laws.length" class="muted">政策文件 / 国际动态</span>
+            <span v-for="law in lawsOf(n.laws)" :key="law.id">《{{ law.law.replace('中华人民共和国', '') }}》{{ law.article }}　</span>
+          </div>
+          <div class="news-part"><b>思政微评</b>{{ n.comment }}</div>
+          <footer>
+            <span class="chip">热度 {{ n.heat }}</span>
+            <SpeakButton :id="'news-' + n.id" :text="speakText(n)" label="听读" />
+          </footer>
+        </article>
+      </div>
+      <p class="muted small" style="margin-top:10px">当前为整理的示例资讯，后端资讯抓取接口接入后将自动按四类实时更新。</p>
+    </section>
+
+    <section class="panel section">
+      <div class="panel-head"><h2>中国—东盟涉外法治交互地图</h2><span class="aside">点选国家，对比数据跨境与 AI 治理政策</span></div>
+      <div class="map-layout">
+        <div class="asean-map">
+          <svg :viewBox="`0 0 ${W} ${H}`" role="group" aria-label="中国与东盟主要城市示意图">
+            <line v-for="lon in [95, 100, 105, 110, 115, 120, 125]" :key="'x' + lon" class="grid-line" :x1="xy(lon, 0)[0]" :x2="xy(lon, 0)[0]" y1="0" :y2="H" />
+            <line v-for="lat in [-5, 0, 10, 20, 30, 40]" :key="'y' + lat" class="grid-line" x1="0" :x2="W" :y1="xy(0, lat)[1]" :y2="xy(0, lat)[1]" />
+            <text :x="xy(92.5, 0)[0]" :y="xy(0, 0)[1] - 4" fill="rgb(220 230 245 / .4)" font-size="10">赤道</text>
+            <path :d="`M${hub[0]},${hub[1]} Q${hub[0] + 40},${(hub[1] + beijing[1]) / 2} ${beijing[0]},${beijing[1]}`" class="route" />
+            <path v-for="c in ASEAN.slice(1)" :key="'r' + c.id" class="route" :d="curve(c)" />
+            <g v-for="z in ZONES" :key="z.name">
+              <circle class="zone" :cx="xy(z.lon, z.lat)[0]" :cy="xy(z.lon, z.lat)[1]" r="16" />
+            </g>
+            <g class="city" :transform="`translate(${beijing[0]},${beijing[1]})`">
+              <circle r="5" /><text x="9" y="4">北京</text>
+            </g>
+            <g
+              v-for="c in ASEAN" :key="c.id" class="city" :class="{ hub: c.id === 'cn', on: country.id === c.id }"
+              :transform="`translate(${xy(c.lon, c.lat)[0]},${xy(c.lon, c.lat)[1]})`" tabindex="0" role="button" :aria-label="c.name"
+              @click="selectCountry(c)" @keydown.enter="selectCountry(c)"
+            >
+              <circle :r="c.id === 'cn' ? 7 : 5.5" />
+              <text :x="c.id === 'cn' ? -12 : 9" :y="c.id === 'cn' ? -12 : 4" :text-anchor="c.id === 'cn' ? 'end' : 'start'">{{ c.id === 'cn' ? '南宁 · 中国—东盟信息港' : c.name }}</text>
+            </g>
+          </svg>
+          <p class="map-note">示意图，仅标注城市相对位置，不表示国界。红圈为广西自贸试验区三片区。</p>
+        </div>
+        <div class="policy-card">
+          <h3 style="font-size:20px">{{ country.name }}<span class="muted small" style="margin-left:8px;font-family:var(--sans)">{{ country.city }}</span></h3>
+          <dl>
+            <dt>数据保护与跨境流动</dt><dd>{{ country.data }}</dd>
+            <dt>AI 治理政策</dt><dd>{{ country.ai }}</dd>
+          </dl>
+          <p class="note" style="margin-top:16px">{{ ASEAN_LEVEL }}</p>
+          <div class="tabs" style="margin-top:14px">
+            <button v-for="c in ASEAN" :key="c.id" type="button" :aria-selected="country.id === c.id" style="padding:3px 10px;font-size:13px" @click="selectCountry(c)">{{ c.name }}</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid-2 section">
+      <section class="panel">
+        <div class="panel-head"><h2>法治态势图表</h2><span class="aside">按资讯分类统计</span></div>
+        <div class="bars">
+          <p class="muted small">资讯数量</p>
+          <div v-for="s in stats" :key="s.name" class="bar-row">
+            <span>{{ s.name }}</span><span class="bar-track"><span :style="{ width: s.count / 4 * 100 + '%' }" /></span><span class="num">{{ s.count }} 条</span>
+          </div>
+          <p class="muted small" style="margin-top:8px">平均热度</p>
+          <div v-for="s in stats" :key="'h' + s.name" class="bar-row">
+            <span>{{ s.name }}</span><span class="bar-track"><span class="gold" :style="{ width: s.heat + '%' }" /></span><span class="num">{{ s.heat }}</span>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>互动法治热词球</h2><span class="aside">点击热词筛选资讯</span></div>
+        <WordSphere :words="words" @pick="pickWord" />
+      </section>
+    </div>
+
+    <section class="panel section" @mouseenter.once="showMatrix" @focusin.once="showMatrix">
+      <div class="panel-head"><h2>中 / 欧 / 美 / 东盟 AI 治理模式对比矩阵</h2></div>
+      <div class="matrix-wrap">
+        <table class="matrix">
+          <thead><tr><th scope="col">维度</th><th v-for="c in GOVERNANCE.columns" :key="c" scope="col">{{ c }}</th></tr></thead>
+          <tbody>
+            <tr v-for="r in GOVERNANCE.rows" :key="r.label">
+              <th scope="row">{{ r.label }}</th>
+              <td v-for="(cell, i) in r.cells" :key="i" :class="{ cn: i === 0 }">{{ cell }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" style="margin-top:14px">中国方案的鲜明特点是“统筹发展与安全、以人民为中心”：既以专门规则快速回应新问题，又通过《全球人工智能治理倡议》推动各国共商共建共享。</p>
+    </section>
+
+    <div class="section">
+      <GameSlot title="中国—东盟 AI 合规审查工作台（南宁 AI 边检站）" desc="扮演跨境 AI 合规审查官，对照案头法规核查缺水印假海报、违规跨境数据、偏见代码等过境案例，加盖合规/拦截印章，体会“安全与发展”的动态平衡。" />
+    </div>
+  </div>
+</template>
