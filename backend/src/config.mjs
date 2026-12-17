@@ -1,3 +1,4 @@
+import { readFileSync as readGxuMysqlKey } from 'node:fs';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
 import mysql from 'mysql2/promise';
@@ -27,6 +28,9 @@ export function dbConfig() {
 
 export function openDatabase(options) {
   return mysql.createPool({
+    ...(process.env.DB_SERVER_PUBLIC_KEY_FILE ? {
+      serverPublicKey: readGxuMysqlKey(process.env.DB_SERVER_PUBLIC_KEY_FILE, 'utf8'),
+    } : {}),
     ...options,
     charset: 'utf8mb4',
     timezone: 'Z',
