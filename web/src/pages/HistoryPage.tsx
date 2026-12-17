@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Volume2, FileText, SlidersHorizontal, Sparkles } from 'lucide-react'
+import { Volume2, Square, Loader2, FileText, SlidersHorizontal, Sparkles } from 'lucide-react'
 import {
   DUAL_TIMELINE,
   CLASSIC_CASES,
@@ -10,12 +10,14 @@ import { HeroWave } from '../components/HeroWave'
 import { GoldParticleField } from '../components/GoldParticleField'
 import { SpotlightCard } from '../components/SpotlightCard'
 import { LegalPrism3D } from '../components/LegalPrism3D'
+import { useMandarinTTS } from '../hooks/useMandarinTTS'
 
 interface HistoryPageProps {
   theme: ThemeMode
 }
 
 export function HistoryPage({ theme }: HistoryPageProps) {
+  const tts = useMandarinTTS()
   const [selectedNodeIdx, setSelectedNodeIdx] = useState(5)
   const [scenarioKey, setScenarioKey] = useState<'voice' | 'price'>('voice')
   const [eraIdx, setEraIdx] = useState(3)
@@ -71,15 +73,42 @@ export function HistoryPage({ theme }: HistoryPageProps) {
               </h2>
             </div>
             <button
+              type="button"
+              onClick={() =>
+                void tts.speak(
+                  `timeline-${currentNode.year}`,
+                  `${currentNode.year}年，${currentNode.title}。${currentNode.subtitle}。${currentNode.desc}历史意义：${currentNode.significance}`,
+                )
+              }
               className="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full border cursor-pointer foil-sheen"
-              style={{
-                backgroundColor: 'var(--bg-surface-soft)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--text-primary)',
-              }}
+              style={
+                tts.speakingKey === `timeline-${currentNode.year}`
+                  ? {
+                      backgroundColor: 'var(--accent-main)',
+                      borderColor: 'var(--accent-main)',
+                      color: '#fff',
+                    }
+                  : {
+                      backgroundColor: 'var(--bg-surface-soft)',
+                      borderColor: 'var(--border-strong)',
+                      color: 'var(--text-primary)',
+                    }
+              }
             >
-              <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-gold-solid)' }} />
-              <span>普通话语音导读</span>
+              {tts.loadingKey === `timeline-${currentNode.year}` ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: 'var(--accent-gold-solid)' }} />
+              ) : tts.speakingKey === `timeline-${currentNode.year}` ? (
+                <Square className="w-3.5 h-3.5 fill-current text-[#f7df96]" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-gold-solid)' }} />
+              )}
+              <span>
+                {tts.loadingKey === `timeline-${currentNode.year}`
+                  ? '正在合成普通话...'
+                  : tts.speakingKey === `timeline-${currentNode.year}`
+                    ? '停止播报'
+                    : `普通话语音导读（${currentNode.year}）`}
+              </span>
             </button>
           </div>
 
@@ -340,13 +369,46 @@ export function HistoryPage({ theme }: HistoryPageProps) {
             {activeCase && (
               <div className="lg:col-span-7">
                 <SpotlightCard goldBorder tilt={false} className="p-6 sm:p-7 space-y-5">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="gold-foil-badge text-[11px] font-bold px-3 py-0.5 rounded-full">
-                      {activeCase.type}
-                    </span>
-                    <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                      {activeCase.court} · {activeCase.year}
-                    </span>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="gold-foil-badge text-[11px] font-bold px-3 py-0.5 rounded-full">
+                        {activeCase.type}
+                      </span>
+                      <span className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                        {activeCase.court} · {activeCase.year}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void tts.speak(
+                          `case-${activeCase.id}`,
+                          `${activeCase.title}，审理法院：${activeCase.court}。案情还原：${activeCase.facts}裁判要旨：${activeCase.ruling}法条依据：${activeCase.lawBasis}。工程警示：${activeCase.aiLesson}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer transition-colors"
+                      style={
+                        tts.speakingKey === `case-${activeCase.id}`
+                          ? { backgroundColor: 'var(--accent-main)', borderColor: 'var(--accent-main)', color: '#fff' }
+                          : { backgroundColor: 'var(--bg-surface-soft)', borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }
+                      }
+                    >
+                      {tts.loadingKey === `case-${activeCase.id}` ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: 'var(--accent-gold-solid)' }} />
+                      ) : tts.speakingKey === `case-${activeCase.id}` ? (
+                        <Square className="w-3.5 h-3.5 fill-current text-[#f7df96]" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-gold-solid)' }} />
+                      )}
+                      <span>
+                        {tts.loadingKey === `case-${activeCase.id}`
+                          ? '合成中...'
+                          : tts.speakingKey === `case-${activeCase.id}`
+                            ? '停止听案'
+                            : '普通话语音听案'}
+                      </span>
+                    </button>
                   </div>
 
                   <h3 className="font-serif-cn text-2xl sm:text-3xl font-bold leading-snug" style={{ color: 'var(--text-primary)' }}>

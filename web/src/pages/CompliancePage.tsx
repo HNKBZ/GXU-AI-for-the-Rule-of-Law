@@ -3,14 +3,14 @@ import * as echarts from 'echarts'
 import {
   CheckCircle2,
   AlertTriangle,
-  Upload,
-  Download,
   Gavel,
 } from 'lucide-react'
 import type { ThemeMode } from '../data/siteData'
 import { HeroWave } from '../components/HeroWave'
 import { GoldParticleField } from '../components/GoldParticleField'
 import { SpotlightCard } from '../components/SpotlightCard'
+import { GameLaunchBar } from '../components/GameLaunchBar'
+import { WatermarkWorkbench } from '../components/WatermarkWorkbench'
 
 interface CompliancePageProps {
   theme: ThemeMode
@@ -114,7 +114,7 @@ export function CompliancePage({ theme }: CompliancePageProps) {
         <HeroWave />
       </section>
 
-      {/* ==================== 通栏一：国标 AIGC 水印签发 & 核验闭环 ==================== */}
+      {/* ==================== 通栏一：国标 AIGC 全格式显/隐式水印签发 & 核验闭环 ==================== */}
       <section className="band-primary py-12 lg:py-14">
         <div className="page-container">
           <div className="pb-4 border-b mb-8" style={{ borderColor: 'var(--border-subtle)' }}>
@@ -125,125 +125,11 @@ export function CompliancePage({ theme }: CompliancePageProps) {
               国标 AIGC 显/隐式水印签发与真实元数据核验闭环
             </h2>
             <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-              严格遵循 2025 施行《人工智能生成合成内容标识办法》，真实写入与解析 PNG 元数据并诚实标注视觉研判边界
+              严格遵循 2025 施行《人工智能生成合成内容标识办法》，支持 JPG / PNG / WebP 等常见照片格式真实读写隐式元数据，并诚实标注科学研判边界
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-            {/* 左：精绘漓江青绿喀斯特山水海报 + 司法标尺扫描 + 检验单 */}
-            <div className="lg:col-span-6 space-y-5">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span style={{ color: 'var(--accent-main)' }}>核验端 · 元数据解析与司法标尺扫描</span>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#176b48]/15 text-[#176b48]">隐式元数据已检出</span>
-              </div>
-
-              {/* 精绘桂林漓江青绿山水示范海报 */}
-              <div className="relative h-60 rounded-2xl overflow-hidden shadow-lg gold-foil-ring">
-                <svg viewBox="0 0 640 280" preserveAspectRatio="xMidYMid slice" className="w-full h-full block">
-                  <defs>
-                    <linearGradient id="lijiangSky" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#d7ebe6" />
-                      <stop offset="55%" stopColor="#eef6f2" />
-                      <stop offset="100%" stopColor="#b9dad4" />
-                    </linearGradient>
-                    <linearGradient id="peakFar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#699f98" />
-                      <stop offset="100%" stopColor="#9ec5be" />
-                    </linearGradient>
-                    <linearGradient id="peakNear" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#1b544e" />
-                      <stop offset="100%" stopColor="#35776f" />
-                    </linearGradient>
-                    <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#8dbab3" />
-                      <stop offset="100%" stopColor="#4f837d" />
-                    </linearGradient>
-                  </defs>
-                  <rect width="640" height="280" fill="url(#lijiangSky)" />
-                  {/* 旭日淡金光轮 */}
-                  <circle cx="485" cy="72" r="28" fill="#f5dca0" fillOpacity="0.85" />
-                  {/* 远山喀斯特青峰 */}
-                  <path d="M0,185 Q48,95 95,150 Q140,70 190,145 Q245,88 300,165 Q365,78 425,155 Q490,95 555,155 Q600,110 640,160 L640,195 L0,195 Z" fill="url(#peakFar)" />
-                  {/* 近山墨玉峰峦 */}
-                  <path d="M0,195 Q70,115 135,172 Q215,120 275,185 Q345,135 410,190 L410,200 L0,200 Z" fill="url(#peakNear)" fillOpacity="0.88" />
-                  <path d="M430,198 Q510,112 580,168 Q615,140 640,175 L640,200 L430,200 Z" fill="url(#peakNear)" fillOpacity="0.85" />
-                  {/* 漓江江面与流动水波微光 */}
-                  <rect x="0" y="195" width="640" height="85" fill="url(#waterGrad)" />
-                  <g className="drift-cloud">
-                    <line x1="60" y1="224" x2="210" y2="224" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.8" />
-                    <line x1="360" y1="242" x2="530" y2="242" stroke="#f7e3a8" strokeOpacity="0.55" strokeWidth="1.8" />
-                    <line x1="150" y1="258" x2="310" y2="258" stroke="#ffffff" strokeOpacity="0.3" strokeWidth="1.4" />
-                  </g>
-                  {/* 竹筏轻舟剪影 */}
-                  <path d="M275,232 Q310,242 350,232 L342,239 L283,239 Z" fill="#133330" />
-                  <circle cx="305" cy="222" r="4" fill="#133330" />
-                  <path d="M298,220 L312,220 L305,214 Z" fill="#c89b3c" />
-                  {/* 典雅题字 */}
-                  <text x="28" y="46" fill="#134540" fontSize="18" fontWeight="700" fontFamily="STZhongsong, SimSun, serif">
-                    秀甲天下 · 桂林青绿山水
-                  </text>
-                  <text x="28" y="66" fill="#3a6b65" fontSize="11">
-                    广西智慧文旅 AIGC 合规示范样本
-                  </text>
-                </svg>
-
-                {/* 柔和标尺扫描线 */}
-                <div className="judicial-scan-line" />
-
-                {/* 右下角国标显式标识角标 */}
-                <div className="absolute bottom-3 right-3 text-[10.5px] font-semibold px-2.5 py-1 rounded-md bg-black/60 text-[#f8e4a0] border border-[#e6c471]/55 backdrop-blur-xs">
-                  AI 生成合成 · 标识编码 GXU-2026
-                </div>
-              </div>
-
-              {/* 严谨检验单 */}
-              <div className="space-y-2 text-xs sm:text-sm pt-1">
-                <div className="flex justify-between py-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>PNG tEXt 隐式元数据字段</span>
-                  <span className="font-bold text-[#176b48]">真实检出 · GXU-AIGC-2026-PASS</span>
-                </div>
-                <div className="flex justify-between py-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span style={{ color: 'var(--text-muted)' }}>显式合规角标状态</span>
-                  <span className="font-semibold" style={{ color: 'var(--text-primary)' }}>右下角清晰可见，符合《标识办法》</span>
-                </div>
-                <p className="text-[11px] pt-1" style={{ color: 'var(--text-muted)' }}>
-                  科学声明：隐式元数据读写为确定性工程验证；视觉模型对外部无标识网图的辅助研判仅作参考提示。
-                </p>
-              </div>
-            </div>
-
-            {/* 右：国标水印签发端 */}
-            <div className="lg:col-span-6 space-y-5">
-              <div className="text-xs font-bold" style={{ color: 'var(--accent-gold-solid)' }}>
-                签发端 · 为合规 AIGC 作品写入国标显/隐式双标识
-              </div>
-              <div
-                className="h-44 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2.5 text-sm"
-                style={{ borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface-soft)', color: 'var(--text-muted)' }}
-              >
-                <Upload className="w-7 h-7" style={{ color: 'var(--accent-main)' }} />
-                <span>拖拽或选择图片，签发显式角标 + PNG 隐式元数据</span>
-              </div>
-              <div className="grid grid-cols-2 gap-4 text-xs sm:text-sm">
-                <div className="pl-3.5 py-1 border-l-2" style={{ borderLeftColor: 'var(--accent-main)' }}>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>生成模型声明</div>
-                  <div className="font-bold mt-0.5" style={{ color: 'var(--text-primary)' }}>DeepSeek / 合规多模态模型</div>
-                </div>
-                <div className="pl-3.5 py-1 border-l-2" style={{ borderLeftColor: 'var(--accent-gold-solid)' }}>
-                  <div className="text-[11px]" style={{ color: 'var(--text-muted)' }}>责任主体编码</div>
-                  <div className="font-bold mt-0.5" style={{ color: 'var(--text-primary)' }}>GXU-AI-LAW-2026</div>
-                </div>
-              </div>
-              <button
-                disabled
-                className="foil-sheen w-full py-3 rounded-full text-xs sm:text-sm font-bold text-white flex items-center justify-center gap-2 opacity-85 cursor-not-allowed gold-foil-ring"
-                style={{ background: 'linear-gradient(135deg, var(--bg-hero-from), var(--bg-hero-to))' }}
-              >
-                <Download className="w-4 h-4 text-[#f6e09e]" />
-                <span>签发国标双水印并导出 PNG 反向验证</span>
-              </button>
-            </div>
-          </div>
+          <WatermarkWorkbench />
         </div>
       </section>
 
@@ -357,45 +243,32 @@ export function CompliancePage({ theme }: CompliancePageProps) {
         </div>
       </section>
 
-      {/* ==================== 通栏三：开放式《AI 治理听证质询庭》展台 ==================== */}
+      {/* ==================== 通栏三：AI 模拟法庭入口（待游戏上线后完善） ==================== */}
       <section className="band-primary py-14">
         <div className="page-container">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full flex items-center justify-center gold-foil-badge">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full flex items-center justify-center gold-foil-badge shrink-0">
                 <Gavel className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="font-serif-cn text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                  AI 治理听证质询庭
-                </h2>
-                <p className="text-xs sm:text-sm" style={{ color: 'var(--text-muted)' }}>
-                  围绕广西本土算法争议案，自由盘问 3 位涉案 AI 角色，识破推诿并宣判算法向善整改
-                </p>
-              </div>
+              <h2 className="font-serif-cn text-2xl sm:text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                AI 治理听证法庭
+              </h2>
             </div>
-            <span className="text-xs font-semibold px-3 py-1 rounded-full" style={{ backgroundColor: 'var(--accent-main-soft)', color: 'var(--accent-main)' }}>
-              多方质询实景演练
-            </span>
+
+            <GameLaunchBar gameId="hearing" label="进入全屏沉浸演练" />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              { num: '01', role: '平台算法总监', stance: '辩称“动态调价属市场供需调节，追求商业效率无可厚非”' },
-              { num: '02', role: '黑箱调度引擎代理', stance: '回应“系统仅按历史成交与配送极速自动寻优，不存在主观歧视”' },
-              { num: '03', role: '区域数据运营主管', stance: '推诿称“用户注册时已默认勾选隐私协议，平台已履行告知义务”' },
-            ].map((seat) => (
-              <SpotlightCard key={seat.num} tilt className="p-6 space-y-2 foil-sheen">
-                <div className="h-[2.5px] w-16 rounded-full energy-track mb-3" />
-                <span className="font-serif-cn text-2xl font-bold gold-foil-text-dark">质询席 {seat.num}</span>
-                <h3 className="font-serif-cn text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-                  {seat.role}
-                </h3>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  初始陈述：{seat.stance}
-                </p>
-              </SpotlightCard>
-            ))}
+          <div
+            className="rounded-3xl border border-dashed min-h-[240px] flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+            }}
+          >
+            <span className="font-serif-cn text-lg font-semibold tracking-[0.28em]" style={{ color: 'var(--text-secondary)' }}>
+              待完善
+            </span>
           </div>
         </div>
       </section>

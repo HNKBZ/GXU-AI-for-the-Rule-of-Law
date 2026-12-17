@@ -10,6 +10,9 @@ import {
   ChevronRight,
   X,
   Flame,
+  Volume2,
+  Square,
+  Loader2,
 } from 'lucide-react'
 import { AUTHORITY_NEWS, type ChannelId, type NewsItem } from '../data/siteData'
 import { LegalGlobe } from '../components/LegalGlobe'
@@ -17,6 +20,7 @@ import { ThoughtCompass } from '../components/ThoughtCompass'
 import { HeroWave } from '../components/HeroWave'
 import { GoldParticleField } from '../components/GoldParticleField'
 import { SpotlightCard } from '../components/SpotlightCard'
+import { useMandarinTTS } from '../hooks/useMandarinTTS'
 
 interface HomePageProps {
   onSelectChannel: (ch: ChannelId) => void
@@ -57,7 +61,7 @@ const CHANNEL_CORRIDOR: {
     num: '02',
     en: 'GLOBAL & ASEAN',
     title: '全球与东盟',
-    desc: '人工审校国内外及广西热点中心、50m 超清地理中国—东盟涉外法治地图与中外治理对比。',
+    desc: '人工审校国内外及广西热点、50m 地理中国—东盟涉外地图、中外治理对比与《边境检察官》互动。',
     icon: Globe2,
   },
   {
@@ -65,7 +69,7 @@ const CHANNEL_CORRIDOR: {
     num: '03',
     en: 'CIVIC RIGHTS',
     title: '普法与民权',
-    desc: '权威法条 RAG 普法台、隐私协议照妖镜、A4 维权文书生成与西大校园 AI 学术红绿灯。',
+    desc: '权威法条 RAG 普法台、民权自救三件套、西大 AI 学术红绿灯与支持多角色多剧本的互动情景剧场。',
     icon: ShieldCheck,
   },
   {
@@ -73,12 +77,13 @@ const CHANNEL_CORRIDOR: {
     num: '04',
     en: 'COMPLIANCE LAB',
     title: '合规与伦理',
-    desc: '国标 AIGC 水印签发与核验闭环、双栏代码 Diff 合规审计、大模型法治 CT 体检舱。',
+    desc: '国标 AIGC 水印签发核验闭环、双栏代码 Diff 合规审计、大模型法治 CT 体检与 AI 治理听证法庭。',
     icon: Cpu,
   },
 ]
 
 export function HomePage({ onSelectChannel }: HomePageProps) {
+  const tts = useMandarinTTS()
   const [query, setQuery] = useState('')
   const [showReasoning, setShowReasoning] = useState(false)
   const [submittedQuery, setSubmittedQuery] = useState('')
@@ -405,7 +410,10 @@ export function HomePage({ onSelectChannel }: HomePageProps) {
       {selectedNews && (
         <div
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setSelectedNews(null)}
+          onClick={() => {
+            tts.stop()
+            setSelectedNews(null)
+          }}
         >
           <div className="conic-gold-border max-w-xl w-full" onClick={(e) => e.stopPropagation()}>
             <div className="conic-gold-inner p-6 sm:p-7 space-y-4">
@@ -423,7 +431,14 @@ export function HomePage({ onSelectChannel }: HomePageProps) {
                     {selectedNews.title}
                   </h3>
                 </div>
-                <button onClick={() => setSelectedNews(null)} className="p-1 cursor-pointer" style={{ color: 'var(--text-muted)' }}>
+                <button
+                  onClick={() => {
+                    tts.stop()
+                    setSelectedNews(null)
+                  }}
+                  className="p-1 cursor-pointer"
+                  style={{ color: 'var(--text-muted)' }}
+                >
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -439,9 +454,41 @@ export function HomePage({ onSelectChannel }: HomePageProps) {
                 <strong style={{ color: 'var(--accent-red)' }}>习近平法治思想微评：</strong>
                 {selectedNews.commentary}
               </div>
-              <div className="flex justify-end pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void tts.speak(
+                      `home-news-${selectedNews.id}`,
+                      `${selectedNews.title}。来源：${selectedNews.source}。${selectedNews.summary}适用法条依据：${selectedNews.lawRef}。法治思想微评：${selectedNews.commentary}`,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-bold border cursor-pointer"
+                  style={
+                    tts.speakingKey === `home-news-${selectedNews.id}`
+                      ? { backgroundColor: 'var(--accent-main)', borderColor: 'var(--accent-main)', color: '#fff' }
+                      : { backgroundColor: 'var(--bg-surface-soft)', borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }
+                  }
+                >
+                  {tts.loadingKey === `home-news-${selectedNews.id}` ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: 'var(--accent-gold-solid)' }} />
+                  ) : tts.speakingKey === `home-news-${selectedNews.id}` ? (
+                    <Square className="w-3.5 h-3.5 fill-current text-[#f7df96]" />
+                  ) : (
+                    <Volume2 className="w-3.5 h-3.5" style={{ color: 'var(--accent-gold-solid)' }} />
+                  )}
+                  <span>
+                    {tts.loadingKey === `home-news-${selectedNews.id}`
+                      ? '正在合成语音...'
+                      : tts.speakingKey === `home-news-${selectedNews.id}`
+                        ? '停止播报'
+                        : '普通话语音速听'}
+                  </span>
+                </button>
+
                 <button
                   onClick={() => {
+                    tts.stop()
                     setSelectedNews(null)
                     onSelectChannel('global')
                   }}

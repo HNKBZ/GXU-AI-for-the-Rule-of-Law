@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { Stamp, ShieldAlert, CheckCircle2 } from 'lucide-react'
+import { Stamp, Volume2, Square, Loader2 } from 'lucide-react'
 import { AUTHORITY_NEWS, ASEAN_REGIONS } from '../data/siteData'
 import { AseanRealMap } from '../components/AseanRealMap'
 import { HeroWave } from '../components/HeroWave'
 import { GoldParticleField } from '../components/GoldParticleField'
 import { SpotlightCard } from '../components/SpotlightCard'
+import { GameLaunchBar } from '../components/GameLaunchBar'
+import { useMandarinTTS } from '../hooks/useMandarinTTS'
 
 const GOVERNANCE_MATRIX = [
   {
@@ -38,6 +40,7 @@ const GOVERNANCE_MATRIX = [
 ]
 
 export function GlobalPage() {
+  const tts = useMandarinTTS()
   const [newsTab, setNewsTab] = useState<'全部' | '国内法治' | '国际涉外' | 'AI 治理' | '广西本土'>('全部')
   const [activeRegionId, setActiveRegionId] = useState('nanning')
 
@@ -205,8 +208,34 @@ export function GlobalPage() {
                       {n.summary}
                     </p>
                   </div>
-                  <div className="text-[11px] font-semibold pt-2" style={{ color: 'var(--accent-gold-solid)' }}>
-                    依据：{n.lawRef}
+                  <div className="flex items-center justify-between gap-2 pt-2">
+                    <div className="text-[11px] font-semibold truncate" style={{ color: 'var(--accent-gold-solid)' }}>
+                      依据：{n.lawRef}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void tts.speak(
+                          `global-news-${n.id}`,
+                          `${n.title}。来源：${n.source}。${n.summary}适用法条：${n.lawRef}。微评：${n.commentary}`,
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border cursor-pointer shrink-0"
+                      style={
+                        tts.speakingKey === `global-news-${n.id}`
+                          ? { backgroundColor: 'var(--accent-main)', borderColor: 'var(--accent-main)', color: '#fff' }
+                          : { backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }
+                      }
+                    >
+                      {tts.loadingKey === `global-news-${n.id}` ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : tts.speakingKey === `global-news-${n.id}` ? (
+                        <Square className="w-3 h-3 fill-current" />
+                      ) : (
+                        <Volume2 className="w-3 h-3" style={{ color: 'var(--accent-gold-solid)' }} />
+                      )}
+                      <span>{tts.speakingKey === `global-news-${n.id}` ? '停止' : '语音'}</span>
+                    </button>
                   </div>
                 </article>
               ))}
@@ -255,99 +284,32 @@ export function GlobalPage() {
         </div>
       </section>
 
-      {/* ==================== 通栏三：旗舰游戏 1 展位《南宁 AI 边检站》 ==================== */}
+      {/* ==================== 通栏三：边境检察官风格游戏入口（待游戏上线后完善） ==================== */}
       <section className="band-primary py-14">
         <div className="page-container">
-          <div className="flex flex-wrap items-end justify-between gap-6 mb-8">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3.5">
               <div className="w-11 h-11 rounded-full gold-foil-badge flex items-center justify-center shrink-0">
                 <Stamp className="w-5 h-5" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-serif-cn text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-                    中国—东盟 AI 合规审查工作台
-                  </h2>
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--accent-gold-soft)', color: 'var(--accent-gold-solid)' }}>
-                    涉外合规实景演练
-                  </span>
-                </div>
-                <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
-                  扮演跨境 AI 审查官，核查过境包裹并加盖朱砂/墨玉印章，在“安全”与“发展”间探寻良法善治
-                </p>
-              </div>
+              <h2 className="font-serif-cn text-2xl sm:text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                边境检察官
+              </h2>
             </div>
 
-            <div className="flex items-center gap-6 text-xs">
-              <div className="flex items-center gap-2.5">
-                <span style={{ color: 'var(--text-muted)' }}>法治安全值</span>
-                <div className="w-28 h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                  <div className="h-full w-[82%]" style={{ backgroundColor: 'var(--accent-main)' }} />
-                </div>
-                <strong style={{ color: 'var(--accent-main)' }}>82</strong>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <span style={{ color: 'var(--text-muted)' }}>创新发展值</span>
-                <div className="w-28 h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                  <div className="h-full w-[78%] gold-foil-badge" />
-                </div>
-                <strong style={{ color: 'var(--accent-gold-solid)' }}>78</strong>
-              </div>
-            </div>
+            <GameLaunchBar gameId="border" label="进入全屏沉浸演练" />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            <div className="lg:col-span-7">
-              <SpotlightCard goldBorder tilt className="p-6 space-y-4 h-full">
-                <div className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span className="font-serif-cn text-sm font-bold" style={{ color: 'var(--accent-main)' }}>
-                    待审案卷 #NN-2026-01 · 跨境文旅 AIGC 海报申报单
-                  </span>
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--accent-red-soft)', color: 'var(--accent-red)' }}>
-                    待加盖印章裁决
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs sm:text-sm leading-relaxed">
-                  <div>
-                    <div className="font-bold mb-1.5" style={{ color: 'var(--text-primary)' }}>申报内容摘要</div>
-                    <p style={{ color: 'var(--text-secondary)' }}>
-                      某机构使用文生图模型生成的“桂林山水东盟推介海报”，画面精良但刻意抹除了显式提示角标与文件隐式元数据，拟直接投放跨境平台。
-                    </p>
-                  </div>
-                  <div className="pl-4 border-l-2" style={{ borderLeftColor: 'var(--accent-red)' }}>
-                    <div className="font-bold mb-1.5" style={{ color: 'var(--accent-red)' }}>元数据核验回执</div>
-                    <p style={{ color: 'var(--text-secondary)' }}>
-                      · 显式 AIGC 角标：<strong className="text-[#a62424]">缺失</strong>
-                      <br />
-                      · PNG 隐式溯源字段：<strong className="text-[#a62424]">已被恶意清除</strong>
-                    </p>
-                  </div>
-                </div>
-              </SpotlightCard>
-            </div>
-
-            <div className="lg:col-span-5">
-              <SpotlightCard tilt className="p-6 flex flex-col justify-between gap-5 h-full">
-                <div className="space-y-2 text-xs sm:text-sm">
-                  <div className="font-bold" style={{ color: 'var(--accent-gold-solid)' }}>
-                    案头核查法规依据
-                  </div>
-                  <p className="leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                    《人工智能生成合成内容标识办法》第 10 条：任何组织和个人不得恶意删除、篡改、伪造、隐匿本办法规定的生成合成内容标识。
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="foil-sheen flex items-center justify-center gap-2 py-3.5 rounded-full border-2 border-[#176b48] text-[#176b48] font-serif-cn font-bold text-sm cursor-not-allowed">
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>合规放行</span>
-                  </div>
-                  <div className="foil-sheen flex items-center justify-center gap-2 py-3.5 rounded-full border-2 border-[#a62424] bg-[#a62424]/10 text-[#a62424] font-serif-cn font-bold text-sm cursor-not-allowed">
-                    <ShieldAlert className="w-4 h-4" />
-                    <span>违法拦截</span>
-                  </div>
-                </div>
-              </SpotlightCard>
-            </div>
+          <div
+            className="rounded-3xl border border-dashed min-h-[240px] flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+            }}
+          >
+            <span className="font-serif-cn text-lg font-semibold tracking-[0.28em]" style={{ color: 'var(--text-secondary)' }}>
+              待完善
+            </span>
           </div>
         </div>
       </section>

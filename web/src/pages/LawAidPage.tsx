@@ -6,10 +6,14 @@ import {
   Sparkles,
   BookMarked,
   Send,
+  Drama,
 } from 'lucide-react'
 import { HeroWave } from '../components/HeroWave'
 import { GoldParticleField } from '../components/GoldParticleField'
 import { SpotlightCard } from '../components/SpotlightCard'
+import { GameLaunchBar } from '../components/GameLaunchBar'
+import { ComplaintDocWorkbench } from '../components/ComplaintDocWorkbench'
+import { AcademicTrafficLight } from '../components/AcademicTrafficLight'
 
 type ToolTab = 'privacy' | 'document' | 'academic'
 
@@ -267,223 +271,37 @@ export function LawAidPage() {
             </div>
           )}
 
-          {toolTab === 'document' && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-5 space-y-4 text-xs sm:text-sm">
-                <div className="font-serif-cn text-base font-bold" style={{ color: 'var(--text-primary)' }}>三步填报侵权要素</div>
-                <div className="space-y-3">
-                  <div className="soft-panel rounded-xl p-3.5">
-                    <div className="text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>1. 侵权类型</div>
-                    <div className="font-semibold">AI 换脸 / 声音克隆侵权（肖像权、声音权）</div>
-                  </div>
-                  <div className="soft-panel rounded-xl p-3.5">
-                    <div className="text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>2. 事发经过简述</div>
-                    <div style={{ color: 'var(--text-secondary)' }}>某短视频账号未经授权使用本人公开演讲录音进行 AI 克隆带货，且未标注 AI 生成标识……</div>
-                  </div>
-                  <div className="soft-panel rounded-xl p-3.5">
-                    <div className="text-[11px] mb-1" style={{ color: 'var(--text-muted)' }}>3. 核心诉求</div>
-                    <div className="font-semibold">立即下架侵权内容 · 依法查处违规账号 · 赔礼道歉</div>
-                  </div>
-                </div>
-              </div>
+          {toolTab === 'document' && <ComplaintDocWorkbench />}
 
-              <div className="lg:col-span-7 rounded-2xl p-8 bg-white text-[#1e293b] shadow-lg border border-[#e2d6be] space-y-3">
-                <div className="text-center border-b-2 border-[#a62424] pb-3">
-                  <div className="font-serif-cn text-lg font-bold text-[#a62424] tracking-[0.2em]">
-                    网络侵权与违规 AI 内容投诉举报书（样例）
-                  </div>
-                </div>
-                <div className="text-xs sm:text-sm leading-7 space-y-2">
-                  <p><strong>受理单位：</strong>中央网信办违法和不良信息举报中心 / 广西壮族自治区网信办</p>
-                  <p><strong>法律依据：</strong>《中华人民共和国民法典》第 1019、1023 条；《人工智能生成合成内容标识办法》第 4、10 条。</p>
-                  <p><strong>电子固证建议：</strong>① 完整录屏侵权账号主页及视频链接；② 通过可信时间戳固定传播数据；③ 留存原始声音/图像权属证明。</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {toolTab === 'academic' && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-              <div className="pl-5 py-2 border-l-4 space-y-2" style={{ borderLeftColor: '#176b48' }}>
-                <div className="font-serif-cn text-lg font-bold text-[#176b48]">绿灯 · 鼓励合规赋能</div>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  使用 AI 检索文献线索、代码排错、语言润色与思路启发，并在作业附录<strong>如实声明工具名称与人机迭代留痕</strong>。
-                </p>
-              </div>
-              <div className="pl-5 py-2 border-l-4 space-y-2" style={{ borderLeftColor: '#b9892f' }}>
-                <div className="font-serif-cn text-lg font-bold" style={{ color: 'var(--accent-gold-solid)' }}>黄灯 · 必须人工核验</div>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  AI 生成的法条编号、参考文献与实验分析初稿极易产生<strong>“幻觉伪造”</strong>，必须逐条核查原始权威文献并自担学术责任。
-                </p>
-              </div>
-              <div className="pl-5 py-2 border-l-4 space-y-2" style={{ borderLeftColor: '#a62424' }}>
-                <div className="font-serif-cn text-lg font-bold text-[#a62424]">红灯 · 严禁学术不端</div>
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                  直接用 AI 全文代写毕业论文、伪造实验数据或刻意抹除 AI 生成标识以假乱真，违反《学位法》与高校学术规范。
-                </p>
-              </div>
-            </div>
-          )}
+          {toolTab === 'academic' && <AcademicTrafficLight />}
         </div>
       </section>
 
-      {/* ==================== 通栏三：16:9 宽银幕沉浸式橙光剧场舞台 ==================== */}
+      {/* ==================== 通栏三：橙光风格情景互动入口（待游戏上线后完善） ==================== */}
       <section className="band-primary py-14">
         <div className="page-container">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-            <div>
-              <span className="text-[11px] font-bold tracking-[0.2em] uppercase" style={{ color: 'var(--accent-emerald)' }}>
-                SCENARIO PRACTICE THEATRE · 情景沉浸实训
-              </span>
-              <h2 className="font-serif-cn text-2xl sm:text-3xl font-bold mt-1" style={{ color: 'var(--text-primary)' }}>
-                《西大 AI 实习生的 72 小时》情景合规抉择
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-full gold-foil-badge flex items-center justify-center shrink-0">
+                <Drama className="w-5 h-5" />
+              </div>
+              <h2 className="font-serif-cn text-2xl sm:text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>
+                互动情景剧场
               </h2>
             </div>
-            <span className="text-xs px-3 py-1 rounded-full border" style={{ borderColor: 'var(--border-strong)', color: 'var(--text-muted)' }}>
-              四幕真实职场情景 · 同步法条溯源
-            </span>
+            <GameLaunchBar gameId="story" label="进入全屏沉浸演练" />
           </div>
 
-          {/* 16:9 宽银幕剧场画框（精绘南宁琅东黄昏天际线落地窗 + 鎏金微尘 + 矢量立绘 + 经典底部橙光烫金对话框） */}
-          <div className="relative rounded-3xl overflow-hidden shadow-2xl gold-foil-ring min-h-[460px] flex flex-col justify-between bg-[#15253d]">
-            <GoldParticleField density={26} />
-            {/* 精绘南宁琅东写字楼黄昏天际线 SVG 场景背景 */}
-            <svg
-              viewBox="0 0 1200 500"
-              preserveAspectRatio="xMidYMid slice"
-              className="absolute inset-0 w-full h-full pointer-events-none"
-            >
-              <defs>
-                <linearGradient id="nanningSunset" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#162b4d" />
-                  <stop offset="48%" stopColor="#2c4e74" />
-                  <stop offset="82%" stopColor="#b07c4f" />
-                  <stop offset="100%" stopColor="#261f2b" />
-                </linearGradient>
-                <radialGradient id="sunsetGlow" cx="68%" cy="62%" r="36%">
-                  <stop offset="0%" stopColor="#ffdca0" stopOpacity="0.6" />
-                  <stop offset="100%" stopColor="#ffdca0" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-              <rect width="1200" height="500" fill="url(#nanningSunset)" />
-              <rect width="1200" height="500" fill="url(#sunsetGlow)" />
-              {/* 缓慢漂移的黄昏彩云 */}
-              <g className="drift-cloud" fill="#ffe8c2" fillOpacity="0.16">
-                <ellipse cx="260" cy="110" rx="140" ry="22" />
-                <ellipse cx="760" cy="88" rx="180" ry="26" />
-                <ellipse cx="1040" cy="135" rx="110" ry="18" />
-              </g>
-              {/* 远景青秀山剪影 */}
-              <path d="M0,335 Q180,275 380,320 T780,305 T1200,325 L1200,500 L0,500 Z" fill="#1b2c44" fillOpacity="0.55" />
-              {/* 琅东现代写字楼天际线剪影 */}
-              <g fill="#0e1b2f" fillOpacity="0.82">
-                <rect x="70" y="210" width="75" height="290" />
-                <rect x="165" y="165" width="90" height="335" />
-                <rect x="280" y="235" width="60" height="265" />
-                <rect x="820" y="140" width="85" height="360" />
-                <polygon points="862,90 895,140 830,140" />
-                <rect x="930" y="195" width="110" height="305" />
-                <rect x="1065" y="240" width="80" height="260" />
-              </g>
-              {/* 写字楼呼吸闪烁灯火点缀 */}
-              <g fill="#f7dd9c" className="twinkle-light">
-                <rect x="182" y="190" width="10" height="14" />
-                <rect x="206" y="190" width="10" height="14" />
-                <rect x="182" y="220" width="10" height="14" />
-                <rect x="842" y="170" width="12" height="16" />
-                <rect x="868" y="170" width="12" height="16" />
-                <rect x="955" y="225" width="14" height="14" />
-                <rect x="985" y="225" width="14" height="14" />
-              </g>
-              {/* 办公室落地窗玻璃细格 */}
-              <line x1="400" y1="0" x2="400" y2="500" stroke="#ffffff" strokeOpacity="0.08" strokeWidth="2" />
-              <line x1="800" y1="0" x2="800" y2="500" stroke="#ffffff" strokeOpacity="0.08" strokeWidth="2" />
-            </svg>
-
-            {/* 顶部悬浮半透明幕数 & 三维度数值条 */}
-            <div className="relative z-10 px-6 py-3.5 bg-gradient-to-b from-black/65 to-transparent flex flex-wrap items-center justify-between gap-4 text-xs text-white">
-              <div className="flex items-center gap-2.5">
-                <span className="gold-foil-badge px-2.5 py-0.5 rounded-full text-[11px] font-bold">第一幕 / 四幕</span>
-                <span className="font-serif-cn tracking-wide text-[#f7e3a8]">南宁琅东 · 某科技公司算法研发部 · 18:40</span>
-              </div>
-              <div className="flex flex-wrap items-center gap-5 bg-black/35 backdrop-blur-md px-4 py-1.5 rounded-full border border-[#e6c471]/35">
-                <span className="flex items-center gap-2">
-                  <span className="text-white/75">法治底线</span>
-                  <strong className="text-[#7ee2b4]">85</strong>
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="text-white/75">民权温度</span>
-                  <strong className="text-[#f7df96]">80</strong>
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="text-white/75">创新发展</span>
-                  <strong className="text-[#9ac6f7]">75</strong>
-                </span>
-              </div>
-            </div>
-
-            {/* 中景：精致矢量人物立绘 + 右侧悬浮同步法条卡 */}
-            <div className="relative z-10 px-6 sm:px-10 pt-4 flex flex-col lg:flex-row items-end justify-between gap-6">
-              {/* 精致现代风格人物半身立绘（陈总监） */}
-              <div className="flex items-end gap-6">
-                <svg viewBox="0 0 180 210" className="w-36 h-44 sm:w-44 sm:h-52 drop-shadow-2xl shrink-0">
-                  <defs>
-                    <linearGradient id="suitGrad" x1="0" y1="0" x2="1" y2="1">
-                      <stop offset="0%" stopColor="#1e3557" />
-                      <stop offset="100%" stopColor="#0f1d33" />
-                    </linearGradient>
-                  </defs>
-                  {/* 西装肩身 */}
-                  <path d="M22,210 C25,152 52,135 90,135 C128,135 155,152 158,210 Z" fill="url(#suitGrad)" stroke="#d6b166" strokeOpacity="0.45" strokeWidth="1.5" />
-                  {/* 衬衫领与领带 */}
-                  <polygon points="74,135 90,174 106,135" fill="#f3f6fa" />
-                  <polygon points="86,144 94,144 96,178 90,192 84,178" fill="#a62424" />
-                  {/* 脖颈与面庞 */}
-                  <rect x="79" y="114" width="22" height="24" rx="8" fill="#f0cbb0" />
-                  <ellipse cx="90" cy="84" rx="31" ry="37" fill="#f4d4bc" />
-                  {/* 沉稳发型与眼镜 */}
-                  <path d="M58,78 C56,42 124,42 122,78 C116,58 66,56 58,78 Z" fill="#1c2430" />
-                  <rect x="66" y="79" width="20" height="12" rx="4" fill="none" stroke="#c8a04b" strokeWidth="2" />
-                  <rect x="94" y="79" width="20" height="12" rx="4" fill="none" stroke="#c8a04b" strokeWidth="2" />
-                  <line x1="86" y1="84" x2="94" y2="84" stroke="#c8a04b" strokeWidth="2" />
-                  <circle cx="76" cy="85" r="2.2" fill="#1c2430" />
-                  <circle cx="104" cy="85" r="2.2" fill="#1c2430" />
-                  <path d="M82,102 Q90,107 98,101" fill="none" stroke="#9e6d57" strokeWidth="2" strokeLinecap="round" />
-                </svg>
-
-                {/* 浮动在舞台中部的优雅选项条预览 */}
-                <div className="hidden md:flex flex-col gap-2.5 mb-4 max-w-md">
-                  <div className="foil-sheen px-5 py-3 rounded-2xl bg-[#0b192e]/82 border border-[#e6c471]/65 text-xs text-white backdrop-blur-md cursor-not-allowed">
-                    <span className="font-bold text-[#f7df96] mr-2">A.</span>
-                    援引《个保法》第 24 条拒绝“杀熟”，提出透明阶梯会员替代方案
-                  </div>
-                  <div className="px-5 py-3 rounded-2xl bg-[#0b192e]/68 border border-white/25 text-xs text-white/85 backdrop-blur-md cursor-not-allowed">
-                    <span className="font-bold text-white/75 mr-2">B.</span>
-                    顾及实习转正名额，暂时照改上线，心想责任由公司承担……
-                  </div>
-                </div>
-              </div>
-
-              {/* 右上悬浮法理提示卡 */}
-              <div className="mb-4 max-w-xs rounded-2xl bg-[#0b192e]/78 border border-[#e6c471]/40 p-4 text-xs text-[#e5eef9] backdrop-blur-md space-y-1.5">
-                <div className="font-bold gold-foil-text">本幕关联考点 · 算法公平</div>
-                <p className="leading-relaxed text-white/80">
-                  《个人信息保护法》第 24 条：不得通过自动化决策在交易价格上实行不合理差别待遇。
-                </p>
-              </div>
-            </div>
-
-            {/* 底部经典橙光 360° 流光鎏金边框对话栏 */}
-            <div className="relative z-10 mx-4 sm:mx-6 mb-5 conic-gold-border">
-              <div className="rounded-[18px] bg-[#0a1628]/92 px-6 py-4 backdrop-blur-md text-white shadow-2xl">
-                <div className="inline-block -mt-8 mb-1.5 px-4 py-1 rounded-full gold-foil-badge font-serif-cn text-xs font-bold">
-                  业务部 · 陈总监
-                </div>
-                <p className="text-sm sm:text-[15px] leading-relaxed text-[#f2f6fc]">
-                  “小韦，‘三月三’文旅旺季马上到了，你把酒店推荐定价模型的权重微调一下——检测到高端机型或外地常旅客老用户，房费自动上浮 12%。干完这票，下个月的转正名额肯定有你！”
-                </p>
-              </div>
-            </div>
+          <div
+            className="rounded-3xl border border-dashed min-h-[240px] flex items-center justify-center"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+            }}
+          >
+            <span className="font-serif-cn text-lg font-semibold tracking-[0.28em]" style={{ color: 'var(--text-secondary)' }}>
+              待完善
+            </span>
           </div>
         </div>
       </section>
