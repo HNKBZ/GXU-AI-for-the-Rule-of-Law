@@ -1,0 +1,445 @@
+@import "tailwindcss";
+
+/* ================= 皮肤一（默认）：朱砂鎏金 · 宫阙红金尊享风 ================= */
+:root,
+[data-theme="crimson"] {
+  --bg-page: #fdfaf5;
+  --bg-band-alt: #f7efe2;
+  --bg-surface: #ffffff;
+  --bg-surface-soft: #faf3e8;
+  --bg-hero-from: #4e090d;
+  --bg-hero-via: #7c1218;
+  --bg-hero-to: #9c1b22;
+  --hero-wave-fill: #fdfaf5;
+  --text-primary: #2a1112;
+  --text-secondary: #5c3436;
+  --text-muted: #8c6365;
+  --border-subtle: #ebd9c3;
+  --border-strong: #d8b580;
+  --accent-main: #961820;
+  --accent-main-soft: #fcebEB;
+  --accent-red: #a81c24;
+  --accent-red-soft: #fdecec;
+  --accent-gold-solid: #b88424;
+  --accent-gold-soft: #fbf3de;
+  --accent-emerald: #176b48;
+  --accent-emerald-soft: #eaf6f0;
+  --nav-bg: rgba(253, 250, 245, 0.92);
+  --shadow-soft: 0 10px 32px rgba(124, 18, 24, 0.08);
+  --shadow-hover: 0 20px 48px rgba(140, 24, 32, 0.16);
+  --glow-color: rgba(235, 193, 94, 0.35);
+}
+
+/* ================= 皮肤二：典藏宣纸 · 浅茶金雅卷风（调浅提亮、极致高级） ================= */
+[data-theme="parchment"] {
+  --bg-page: #fcfaf4;
+  --bg-band-alt: #f4ede0;
+  --bg-surface: #fffefb;
+  --bg-surface-soft: #f7f1e5;
+  --bg-hero-from: #725947;
+  --bg-hero-via: #8d705a;
+  --bg-hero-to: #a8886e;
+  --hero-wave-fill: #fcfaf4;
+  --text-primary: #3b2d23;
+  --text-secondary: #685547;
+  --text-muted: #927e6e;
+  --border-subtle: #e7dcc9;
+  --border-strong: #d2be9e;
+  --accent-main: #7b5d46;
+  --accent-main-soft: #f2e8db;
+  --accent-red: #a82626;
+  --accent-red-soft: #fbedec;
+  --accent-gold-solid: #b58225;
+  --accent-gold-soft: #faf1da;
+  --accent-emerald: #1f6b4b;
+  --accent-emerald-soft: #e9f5ee;
+  --nav-bg: rgba(252, 250, 244, 0.92);
+  --shadow-soft: 0 10px 32px rgba(114, 89, 71, 0.08);
+  --shadow-hover: 0 20px 46px rgba(114, 89, 71, 0.15);
+  --glow-color: rgba(228, 188, 98, 0.34);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background-color 0.4s ease, color 0.35s ease;
+  overflow-x: hidden;
+}
+
+.font-serif-cn {
+  font-family: "STZhongsong", "Songti SC", "SimSun", "Noto Serif SC", serif;
+}
+
+/* 真正全宽铺满浏览器（取消 1880px 上限，超宽屏彻底消灭左右大白边！） */
+.page-container {
+  width: 100%;
+  max-width: none;
+  padding-left: clamp(1.25rem, 2.4vw, 2.75rem);
+  padding-right: clamp(1.25rem, 2.4vw, 2.75rem);
+}
+
+.band-primary {
+  background-color: var(--bg-page);
+  transition: background-color 0.4s ease;
+}
+
+.band-alt {
+  background-color: var(--bg-band-alt);
+  background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23c59333' stroke-opacity='0.085' stroke-width='1'%3E%3Cpath d='M40 6L74 40L40 74L6 40Z'/%3E%3Cpath d='M40 20L60 40L40 60L20 40Z'/%3E%3Ccircle cx='40' cy='40' r='3' fill='%23c59333' fill-opacity='0.08'/%3E%3C/g%3E%3C/svg%3E");
+  transition: background-color 0.4s ease;
+}
+
+/* ================= 史诗级 Hero 动态流光背景 ================= */
+@keyframes heroAurora {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.hero-fullbleed {
+  background: linear-gradient(
+    125deg,
+    var(--bg-hero-from) 0%,
+    var(--bg-hero-via) 38%,
+    var(--bg-hero-to) 68%,
+    var(--bg-hero-via) 100%
+  );
+  background-size: 200% 200%;
+  animation: heroAurora 14s ease-in-out infinite;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ================= 解封级 · 液态鎏金与殿堂立体大字特效 ================= */
+@keyframes liquidGold {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes fadeRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sheenSweep {
+  0% { transform: translateX(-150%) skewX(-22deg); }
+  100% { transform: translateX(280%) skewX(-22deg); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinSlowReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes pulseAura {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(235, 194, 98, 0.55), 0 0 26px rgba(235, 194, 98, 0.35); }
+  50% { box-shadow: 0 0 0 12px rgba(235, 194, 98, 0), 0 0 42px rgba(255, 232, 156, 0.65); }
+}
+
+@keyframes flowDash {
+  to { stroke-dashoffset: -48; }
+}
+
+@keyframes scanBeam {
+  0% { top: 0%; opacity: 0.25; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { top: 96%; opacity: 0.25; }
+}
+
+@keyframes goldBarGlow {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.page-enter {
+  animation: fadeRise 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.spin-slow {
+  animation: spinSlow 42s linear infinite;
+}
+
+.spin-slow-reverse {
+  animation: spinSlowReverse 58s linear infinite;
+}
+
+.pulse-gold-aura {
+  animation: pulseAura 3.4s ease-in-out infinite;
+}
+
+.flow-arc {
+  animation: flowDash 2.6s linear infinite;
+}
+
+/* 殿堂级立体液态鎏金文字（极强金属高光流转 + 金色柔光晕） */
+.gold-foil-text {
+  background: linear-gradient(
+    110deg,
+    #b8821d 0%,
+    #f2cf72 18%,
+    #fff9db 32%,
+    #e2b245 48%,
+    #fff4bf 64%,
+    #d49b2f 80%,
+    #9f6b12 100%
+  );
+  background-size: 260% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: liquidGold 5.5s ease-in-out infinite;
+  filter: drop-shadow(0 3px 12px rgba(247, 214, 122, 0.38)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+/* 震撼主舞台大字：象牙白瓷光泽 + 璀璨液态鎏金扫过 + 立体浮雕投影 */
+.hero-title-fx {
+  background: linear-gradient(
+    110deg,
+    #fffdf7 0%,
+    #ffeec2 22%,
+    #fffdf2 36%,
+    #f5cc66 48%,
+    #ffffff 60%,
+    #f3d179 78%,
+    #fff9e6 100%
+  );
+  background-size: 240% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: liquidGold 6.2s ease-in-out infinite;
+  filter: drop-shadow(0 4px 18px rgba(255, 224, 138, 0.32)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.42));
+}
+
+.gold-foil-text-dark {
+  background: linear-gradient(
+    115deg,
+    #7f500b 0%,
+    #c99124 25%,
+    #f2d074 48%,
+    #b67e1c 70%,
+    #784a09 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: liquidGold 6.5s ease-in-out infinite;
+  filter: drop-shadow(0 1px 2px rgba(181, 130, 36, 0.22));
+}
+
+/* 流动鎏金光柱分隔线 */
+.gold-foil-line {
+  height: 2.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #b88422 15%,
+    #fff1b8 42%,
+    #e5b74a 58%,
+    #fff1b8 76%,
+    #b88422 88%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: goldBarGlow 6s linear infinite;
+}
+
+/* 真鎏金浮雕徽章与按钮 */
+.gold-foil-badge {
+  background: linear-gradient(130deg, #9d6b14 0%, #dca93f 35%, #fff0b3 54%, #cfa037 74%, #946312 100%);
+  background-size: 200% auto;
+  color: #241304;
+  box-shadow:
+    0 4px 16px rgba(212, 161, 59, 0.42),
+    inset 0 1px 1px rgba(255, 252, 232, 0.85),
+    inset 0 -1px 1px rgba(120, 74, 10, 0.4);
+  animation: liquidGold 7s ease-in-out infinite;
+}
+
+.gold-foil-ring {
+  border: 1.5px solid rgba(232, 190, 94, 0.72);
+  box-shadow:
+    0 0 0 1px rgba(255, 246, 206, 0.26) inset,
+    0 10px 28px rgba(184, 132, 36, 0.22);
+}
+
+/* 悬停璀璨斜掠扫光 + 轻盈 3D 浮起 */
+.foil-sheen {
+  position: relative;
+  overflow: hidden;
+}
+.foil-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 202, 0.48), transparent);
+  transform: translateX(-160%) skewX(-22deg);
+  pointer-events: none;
+}
+.foil-sheen:hover::after {
+  animation: sheenSweep 0.78s ease-out;
+}
+
+/* 优雅炫彩鎏金悬浮面板 */
+.soft-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease, background-color 0.35s ease;
+}
+
+.soft-panel-hover:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-hover), 0 0 24px var(--glow-color);
+  border-color: rgba(218, 174, 78, 0.75);
+}
+
+/* 司法鉴证鎏金光幕扫描线 */
+.judicial-scan-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #e8be59, #fff8d6, #e8be59, transparent);
+  box-shadow: 0 0 18px 3px rgba(242, 207, 114, 0.75), 0 -16px 24px rgba(242, 207, 114, 0.22);
+  animation: scanBeam 2.8s ease-in-out infinite;
+}
+
+/* ================= 下半屏与全站高燃动态特效库 ================= */
+@property --gold-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes rotateGoldBorder {
+  to {
+    --gold-angle: 360deg;
+  }
+}
+
+/* 360° 环绕流光鎏金边框（肉眼极其惊艳！） */
+.conic-gold-border {
+  position: relative;
+  border-radius: 1.25rem;
+  padding: 2px;
+  background: conic-gradient(
+    from var(--gold-angle),
+    rgba(214, 165, 58, 0.16) 0deg,
+    rgba(214, 165, 58, 0.22) 220deg,
+    #d49b2f 275deg,
+    #fff4bf 315deg,
+    #c62828 345deg,
+    rgba(214, 165, 58, 0.16) 360deg
+  );
+  animation: rotateGoldBorder 5.5s linear infinite;
+  box-shadow: 0 12px 34px rgba(154, 90, 28, 0.12);
+}
+
+.conic-gold-inner {
+  background: var(--bg-surface);
+  border-radius: calc(1.25rem - 2px);
+  width: 100%;
+  height: 100%;
+}
+
+/* 无限平滑跑马灯流光播报带 */
+@keyframes marqueeScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* 环境飘动鎏金光球（让浅色区域也有高级流动呼吸感） */
+@keyframes floatOrb {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(26px, -18px) scale(1.06); }
+  66% { transform: translate(-20px, 14px) scale(0.96); }
+}
+
+.ambient-orb {
+  pointer-events: none;
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  animation: floatOrb 13s ease-in-out infinite;
+}
+
+/* 能量脉冲水平流光束 */
+@keyframes beamSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.energy-track {
+  position: relative;
+  overflow: hidden;
+  background: rgba(196, 146, 46, 0.24);
+}
+.energy-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 32%;
+  background: linear-gradient(90deg, transparent, #e8be59, #fff7d1, #c62828, transparent);
+  animation: beamSlide 3.2s ease-in-out infinite;
+}
+
+/* 柔和云影漂移与灯火微闪（橙光剧场与山水海报） */
+@keyframes driftCloud {
+  0% { transform: translateX(-24px); }
+  50% { transform: translateX(28px); }
+  100% { transform: translateX(-24px); }
+}
+.drift-cloud {
+  animation: driftCloud 18s ease-in-out infinite;
+}
+
+@keyframes windowTwinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+.twinkle-light {
+  animation: windowTwinkle 3.6s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #c9942a, #a81c24);
+  border-radius: 99px;
+}
