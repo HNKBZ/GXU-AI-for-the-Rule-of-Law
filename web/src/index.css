@@ -132,6 +132,11 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes stageReveal {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: scale(1); }
+}
+
 @keyframes sheenSweep {
   0% { transform: translateX(-150%) skewX(-22deg); }
   100% { transform: translateX(280%) skewX(-22deg); }
@@ -170,6 +175,10 @@ body {
 
 .page-enter {
   animation: fadeRise 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stage-enter {
+  animation: stageReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .spin-slow {
