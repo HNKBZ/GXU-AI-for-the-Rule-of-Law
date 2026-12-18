@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
-import GameSlot from '../components/GameSlot.vue';
+import BorderCheckpoint from '../components/BorderCheckpoint.vue';
 import SpeakButton from '../components/SpeakButton.vue';
 import WordSphere from '../components/WordSphere.vue';
-import { ASEAN, ASEAN_LEVEL, CHANNELS, GOVERNANCE, NEWS, NEWS_CATEGORIES } from '../data/content.js';
+import { ASEAN, ASEAN_LEVEL, CHANNELS, GOVERNANCE, NEWS_CATEGORIES } from '../data/content.js';
+import { portalContent, reloadContent, sourceLabel, viewNews } from '../content.js';
 import { lawsOf } from '../data/laws.js';
 import { record } from '../store.js';
 
@@ -15,14 +16,17 @@ const category = ref('domestic');
 const word = ref('');
 const syncing = ref(false);
 const syncedAt = ref(new Date());
-const news = computed(() => NEWS.filter(n => (word.value ? n.words.includes(word.value) : n.category === category.value)));
+const news = computed(() => portalContent.news.filter(n => (word.value ? n.words.includes(word.value) : n.category === category.value)));
 function setCategory(id) { category.value = id; word.value = ''; record('global', 'news'); }
 function pickWord(w) { word.value = w; record('global', 'words'); }
-function sync() {
+// 重新获取后台已发布的资讯；后端不可用时保留当前内容
+async function sync() {
   syncing.value = true;
-  setTimeout(() => { syncing.value = false; syncedAt.value = new Date(); }, 800);
+  await Promise.all([reloadContent(), new Promise(r => setTimeout(r, 500))]);
+  syncing.value = false;
+  syncedAt.value = new Date();
 }
-const speakText = n => n.title + '。事件速览：' + n.brief + '。思政微评：' + n.comment;
+const speakText = n => n.title + '。事件速览：' + n.brief + (n.comment ? '。思政微评：' + n.comment : '');
 
 // ---- 东盟地图 ----
 const W = 680;
@@ -46,10 +50,10 @@ const curve = c => {
 
 // ---- 态势统计 ----
 const stats = computed(() => NEWS_CATEGORIES.map(c => {
-  const items = NEWS.filter(n => n.category === c.id);
-  return { name: c.name, count: items.length, heat: Math.round(items.reduce((s, n) => s + n.heat, 0) / items.length) };
+  const items = portalContent.news.filter(n => n.category === c.id);
+  return { name: c.name, count: items.length, heat: items.length ? Math.round(items.reduce((s, n) => s + (n.heat || 0), 0) / items.length) : 0 };
 }));
-const words = [...new Set(NEWS.flatMap(n => n.words))];
+const words = computed(() => [...new Set(portalContent.news.flatMap(n => n.words))]);
 
 const showMatrix = () => record('global', 'matrix');
 </script>
@@ -57,7 +61,7 @@ const showMatrix = () => record('global', 'matrix');
 <template>
   <ChannelHero :channel="channel" intro="紧扣“统筹推进国内法治和涉外法治”，实时汇聚全球与国内法治热点，突出广西面向东盟开放合作的区位特色。" />
   <div class="wrap page-body">
-    <section class="panel">
+    <section v-reveal class="panel">
       <div class="panel-head">
         <h2>国内外实时法治资讯中心</h2>
         <span class="aside">同步于 {{ syncedAt.toLocaleTimeString('zh-CN', { hour12: false }) }} <button class="btn small" type="button" :disabled="syncing" style="margin-left:8px" @click="sync">{{ syncing ? '同步中…' : '实时更新' }}</button></span>
@@ -67,7 +71,7 @@ const showMatrix = () => record('global', 'matrix');
         <span v-if="word" class="chip gold">热词：{{ word }} <button type="button" aria-label="清除热词筛选" @click="word = ''">✕</button></span>
       </div>
       <div class="news-grid" :style="{ opacity: syncing ? .45 : 1 }">
-        <article v-for="n in news" :key="n.id" class="news-card">
+        <article v-for="n in news" :key="n.id" v-tilt="5" class="news-card">
           <div class="top">
             <span class="muted small">{{ n.date }}</span>
             <h3>{{ n.title }}</h3>
@@ -77,17 +81,18 @@ const showMatrix = () => record('global', 'matrix');
             <span v-if="!n.laws.length" class="muted">政策文件 / 国际动态</span>
             <span v-for="law in lawsOf(n.laws)" :key="law.id">《{{ law.law.replace('中华人民共和国', '') }}》{{ law.article }}　</span>
           </div>
-          <div class="news-part"><b>思政微评</b>{{ n.comment }}</div>
+          <div v-if="n.comment" class="news-part"><b>思政微评</b>{{ n.comment }}</div>
           <footer>
-            <span class="chip">热度 {{ n.heat }}</span>
+            <span class="chip">{{ portalContent.loaded ? '阅读 ' + (n.views || 0) : '热度 ' + n.heat }}</span>
+            <a v-if="n.source" class="btn small" :href="n.source" target="_blank" rel="noopener noreferrer" @click="viewNews(n)">原文{{ n.sourceName ? ' · ' + n.sourceName : '' }} ↗</a>
             <SpeakButton :id="'news-' + n.id" :text="speakText(n)" label="听读" />
           </footer>
         </article>
       </div>
-      <p class="muted small" style="margin-top:10px">当前为整理的示例资讯，后端资讯抓取接口接入后将自动按四类实时更新。</p>
+      <p class="muted small" style="margin-top:10px">本栏目{{ sourceLabel(category) }}。资讯经管理员核对原文后发布，内置内容为整理的示例资讯。</p>
     </section>
 
-    <section class="panel section">
+    <section v-reveal class="panel section">
       <div class="panel-head"><h2>中国—东盟涉外法治交互地图</h2><span class="aside">点选国家，对比数据跨境与 AI 治理政策</span></div>
       <div class="map-layout">
         <div class="asean-map">
@@ -128,8 +133,8 @@ const showMatrix = () => record('global', 'matrix');
       </div>
     </section>
 
-    <div class="grid-2 section">
-      <section class="panel">
+    <div v-reveal class="grid-2 section">
+      <section v-reveal class="panel">
         <div class="panel-head"><h2>法治态势图表</h2><span class="aside">按资讯分类统计</span></div>
         <div class="bars">
           <p class="muted small">资讯数量</p>
@@ -142,13 +147,13 @@ const showMatrix = () => record('global', 'matrix');
           </div>
         </div>
       </section>
-      <section class="panel">
+      <section v-reveal class="panel">
         <div class="panel-head"><h2>互动法治热词球</h2><span class="aside">点击热词筛选资讯</span></div>
         <WordSphere :words="words" @pick="pickWord" />
       </section>
     </div>
 
-    <section class="panel section" @mouseenter.once="showMatrix" @focusin.once="showMatrix">
+    <section v-reveal class="panel section" @mouseenter.once="showMatrix" @focusin.once="showMatrix">
       <div class="panel-head"><h2>中 / 欧 / 美 / 东盟 AI 治理模式对比矩阵</h2></div>
       <div class="matrix-wrap">
         <table class="matrix">
@@ -164,8 +169,8 @@ const showMatrix = () => record('global', 'matrix');
       <p class="note" style="margin-top:14px">中国方案的鲜明特点是“统筹发展与安全、以人民为中心”：既以专门规则快速回应新问题，又通过《全球人工智能治理倡议》推动各国共商共建共享。</p>
     </section>
 
-    <div class="section">
-      <GameSlot title="中国—东盟 AI 合规审查工作台（南宁 AI 边检站）" desc="扮演跨境 AI 合规审查官，对照案头法规核查缺水印假海报、违规跨境数据、偏见代码等过境案例，加盖合规/拦截印章，体会“安全与发展”的动态平衡。" />
+    <div v-reveal class="section">
+      <BorderCheckpoint />
     </div>
   </div>
 </template>

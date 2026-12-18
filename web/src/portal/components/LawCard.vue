@@ -14,6 +14,7 @@ defineProps({ law: { type: Object, required: true }, plain: { type: Boolean, def
       </span>
     </header>
     <blockquote>{{ law.text }}</blockquote>
+    <a v-if="law.source" class="law-link" :href="law.source" target="_blank" rel="noopener noreferrer">核对官方原文 ↗</a>
     <p v-if="plain" class="plain">白话：{{ law.plain }}</p>
   </article>
 </template>

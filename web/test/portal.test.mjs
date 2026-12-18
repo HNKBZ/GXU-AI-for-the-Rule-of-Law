@@ -105,3 +105,43 @@ test('维权文书、学术红绿灯与算法模拟', () => {
   assert.ok(greedy.warnings.length > balanced.warnings.length);
   assert.equal(balanced.warnings.length, 0);
 });
+
+test('南宁 AI 边检站：法条齐全、正反例都有、计分体现统筹发展和安全', async () => {
+  const { PACKAGES, TRAVELERS, applyDecision, grade } = await import('../src/portal/data/checkpoint.js');
+  const { DAYS, BAGS } = await import('../src/portal/data/checkpoint.js');
+  for (const p of PACKAGES) {
+    assert.ok(BAGS[p.id]?.length, p.id + ' 缺少行李');
+    assert.equal(BAGS[p.id].some(item => item[3]), p.verdict === 'block', p.id + ' 行李线索与结论不一致');
+  }
+  for (const d of DAYS) {
+    assert.ok(d.packages.some(p => p.verdict === 'pass') && d.packages.some(p => p.verdict === 'block'), d.title);
+    for (const p of d.packages.filter(x => x.kind === 'data')) assert.ok(p.evidence.fields.length && p.evidence.docs.length, p.id);
+    // 每天有一位“内容合规、行李违规”的旅客：扫描全过但应拦截，申报单写了行李申报
+    assert.ok(d.packages.some(p => p.verdict === 'block' && p.scan.every(s => s.ok) && p.carry), d.title + ' 缺少行李反转');
+    // 合规旅客行李里要有显影但合法的干扰物，防止“见阴影就拦”
+    assert.ok(d.packages.filter(p => p.verdict === 'pass').every(p => BAGS[p.id].some(item => item[4] && !item[3])), d.title + ' 缺少合法干扰物');
+  }
+  const { LAW_INDEX } = await import('../src/portal/data/laws.js');
+  for (const p of PACKAGES) for (const id of [...p.laws, ...(p.bagNote?.laws || [])]) assert.ok(LAW_INDEX[id], p.id + ' 引用了不存在的法条 ' + id);
+  for (const p of PACKAGES) assert.ok(TRAVELERS[p.id]?.who && TRAVELERS[p.id].line && TRAVELERS[p.id].look.skin, p.id + ' 缺少旅客');
+  assert.equal(new Set(PACKAGES.map(p => p.id)).size, PACKAGES.length);
+  for (const p of PACKAGES) {
+    assert.ok(['pass', 'block'].includes(p.verdict), p.id);
+    assert.ok(p.fact && p.norm && p.anchor.title && p.anchor.body, p.id + ' 缺少锚点');
+    assert.ok(p.scan.length > 0, p.id);
+    for (const id of p.laws) assert.ok(LAW_INDEX[id], p.id + ' 缺少法条 ' + id);
+  }
+  assert.ok(PACKAGES.some(p => p.verdict === 'pass'), '需要合规对照包裹');
+  assert.ok(PACKAGES.some(p => p.verdict === 'block'));
+  const start = { safety: 60, development: 60 };
+  const bad = PACKAGES.find(p => p.verdict === 'block');
+  const good = PACKAGES.find(p => p.verdict === 'pass');
+  assert.deepEqual(applyDecision(start, bad, 'pass'), { correct: false, meters: { safety: 40, development: 60 } });
+  assert.deepEqual(applyDecision(start, good, 'block'), { correct: false, meters: { safety: 60, development: 40 } });
+  assert.deepEqual(applyDecision(start, good, 'pass').meters, { safety: 60, development: 70 });
+  assert.equal(applyDecision({ safety: 95, development: 5 }, bad, 'block').meters.safety, 100);
+  assert.equal(applyDecision({ safety: 10, development: 5 }, bad, 'pass').meters.safety, 0);
+  assert.equal(grade(6, 6).title, '金牌审查官');
+  assert.equal(grade(4, 6).title, '合格审查官');
+  assert.equal(grade(0).title, '见习审查官');
+});

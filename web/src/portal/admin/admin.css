@@ -1,0 +1,83 @@
+/* 管理后台：沿用门户主题变量，偏信息密度，不加动效 */
+.admin { padding-bottom: 60px; }
+.admin-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin: 8px 0 16px; }
+.admin-head h1 { font-family: var(--serif); font-size: 28px; margin: 0; }
+.admin-kicker { color: var(--gold-ink); font-size: 13px; letter-spacing: .08em; margin: 0 0 4px; }
+.admin-gate { text-align: center; padding: 40px 20px; }
+.admin-gate p { max-width: 560px; margin: 10px auto 18px; }
+
+.admin-tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-bottom: 16px; }
+.admin-tabs a { padding: 9px 16px; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
+.admin-tabs a:hover { color: var(--ink); }
+.admin-tabs a.on { color: var(--red); border-bottom-color: var(--red); }
+
+.admin-warn { background: var(--amber-soft); color: var(--ink); border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; }
+.admin-sub { font-size: 15px; margin: 16px 0 8px; }
+
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.admin-stats > div { background: var(--bg-alt); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.admin-stats span { color: var(--muted); font-size: 13px; }
+.admin-stats b { font-size: 24px; }
+.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.admin-kv { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px 16px; }
+.admin-kv li { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 4px 0; }
+
+.admin-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 13px; border-bottom: 1px solid var(--line-strong); padding: 8px 6px; }
+.admin-table td { border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+.admin-table td .btn + .btn { margin-left: 6px; }
+.admin .mono { font-family: ui-monospace, Consolas, monospace; }
+
+/* 多人庭审详情 */
+.ct-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 28px; padding: 6px 0 12px; }
+.ct-detail > div { display: grid; align-content: start; gap: 6px; }
+.ct-detail-ev { display: grid; gap: 2px; }
+
+.admin-filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.admin select, .admin input[type="text"], .admin input[type="email"], .admin input[type="url"], .admin input[type="date"], .admin input[type="number"], .admin textarea {
+  font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 6px; padding: 6px 9px;
+}
+.admin textarea { width: 100%; resize: vertical; }
+.admin select:focus, .admin input:focus, .admin textarea:focus { outline: 2px solid color-mix(in srgb, var(--red) 45%, transparent); outline-offset: 1px; }
+
+.admin-form { display: grid; gap: 12px; }
+.admin-field { display: grid; gap: 4px; font-size: 14px; }
+.admin-field > span { color: var(--muted); font-size: 13px; }
+.admin-field input:not([type="checkbox"]), .admin-field select { width: 100%; }
+.admin-field .req { color: var(--red); margin-left: 2px; }
+.admin-switch { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+.admin-switch input { width: 16px; height: 16px; accent-color: var(--red); }
+.admin-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.admin-content { display: grid; gap: 16px; }
+.admin-content.editing { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; }
+.admin-editor { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; }
+.admin-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.admin-list button { width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; color: var(--ink); font: inherit; display: grid; gap: 6px; }
+.admin-list button:hover { border-color: var(--line-strong); }
+.admin-list button.on { border-color: var(--red); box-shadow: inset 3px 0 0 var(--red); }
+.admin-list .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.admin-list .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+.admin-meta { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; font-size: 14px; }
+.admin-meta dt { color: var(--muted); }
+.admin-meta dd { margin: 0; }
+.admin-review { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 4px; display: grid; gap: 10px; }
+.admin-published { background: var(--bg-alt); border-radius: 8px; padding: 8px 12px; }
+.admin-published summary { cursor: pointer; font-size: 14px; }
+
+.admin .chip.st-pending, .admin .chip.job-queued, .admin .chip.job-running { background: var(--amber-soft); color: var(--amber); }
+.admin .chip.st-published, .admin .chip.job-succeeded { background: var(--green-soft); color: var(--green); }
+.admin .chip.st-rejected, .admin .chip.job-failed { background: var(--red-soft); color: var(--red); }
+.admin .chip.st-archived { background: var(--bg-alt); color: var(--muted); }
+
+.admin-pager { display: flex; justify-content: center; gap: 12px; align-items: center; margin-top: 12px; }
+/* 底部居中，避开右下角的助手悬浮按钮 */
+.admin-toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; display: grid; gap: 8px; z-index: 60; max-width: min(420px, calc(100vw - 40px)); }
+.admin-toast { margin: 0; padding: 10px 14px; border-radius: 8px; background: var(--green-soft); color: var(--ink); border: 1px solid var(--green); box-shadow: var(--shadow); font-size: 14px; }
+.admin-toast.error { background: var(--red-soft); border-color: var(--red); }
+
+@media (max-width: 900px) {
+  .admin-content.editing { grid-template-columns: 1fr; }
+  .admin-editor { position: static; max-height: none; }
+  .admin-table { display: block; overflow-x: auto; white-space: nowrap; }
+}

@@ -1,11 +1,13 @@
 <script setup>
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
 import GameSlot from '../components/GameSlot.vue';
 import LawCard from '../components/LawCard.vue';
 import { CHANNELS, HANDBOOK } from '../data/content.js';
 import { LAW_GROUPS, LAW_INDEX, LAWS, lawsOf } from '../data/laws.js';
 import { SAMPLE_POLICY, scanPolicy } from '../engine/privacy.js';
+import { portalContent } from '../content.js';
+import { aiName, useLegalAI } from '../engine/useLegalAI.js';
 import { ACADEMIC_USES, academicLight, buildLetter, declarationTemplate, LETTER_TYPES } from '../engine/tools.js';
 import { route } from '../router.js';
 import { canSpeak, speak, speakingId } from '../speech.js';
@@ -30,6 +32,15 @@ const groups = computed(() => LAW_GROUPS.map(g => ({
 })).filter(g => g.laws.length));
 const lawId = ref('mf1019');
 const law = computed(() => LAW_INDEX[lawId.value]);
+const lawQuestion = ref('');
+const consult = useLegalAI('consult');
+watch(lawId, () => { consult.reset(); lawQuestion.value = ''; });
+watch(lawQuestion, consult.reset);
+async function askLaw() {
+  if (!lawQuestion.value.trim() || consult.pending) return;
+  await consult.run({ text: lawQuestion.value, lawId: lawId.value });
+  if (consult.data) record('popular', 'law', 'lessons');
+}
 const songMode = ref(false);
 function chooseLaw(id) { lawId.value = id; record('popular', 'law', 'lessons'); }
 function setSong(value) { songMode.value = value; record('popular', 'law', 'lessons'); }
@@ -38,6 +49,12 @@ const songLines = computed(() => law.value.song.replace(/[，；]/g, '$&\n'));
 // ---- 照妖镜 ----
 const policy = ref('');
 const scan = ref(null);
+const review = useLegalAI('privacy');
+watch(policy, () => { review.reset(); scan.value = null; });
+function reviewPolicy() {
+  if (!scan.value) runScan();
+  review.run({ text: policy.value });
+}
 function runScan() {
   scan.value = scanPolicy(policy.value);
   record('popular', 'privacy', 'checks');
@@ -54,10 +71,32 @@ const step = ref(1);
 const form = reactive({ type: 'pricing', platform: '', date: '', amount: '', facts: '', name: '', contact: '', demands: [] });
 const letterType = computed(() => LETTER_TYPES.find(t => t.id === form.type));
 const letter = ref(null);
+const polish = useLegalAI('letter');
+const aiEvidence = ref([]);
+const appliedDraft = ref(null);
+watch([() => form.type, () => form.facts], () => {
+  polish.reset();
+  if (form.type !== appliedDraft.value?.type || form.facts !== appliedDraft.value?.draft) {
+    aiEvidence.value = [];
+    appliedDraft.value = null;
+  }
+});
+function acceptDraft() {
+  appliedDraft.value = { type: form.type, original: form.facts, draft: polish.data.draft };
+  aiEvidence.value = polish.data.evidence;
+  form.facts = appliedDraft.value.draft;
+  polish.reset();
+}
+function undoDraft() {
+  form.facts = appliedDraft.value.original;
+  appliedDraft.value = null;
+  aiEvidence.value = [];
+}
 function chooseType(id) { form.type = id; form.demands = [...LETTER_TYPES.find(t => t.id === id).demands]; }
 chooseType('pricing');
 function generate() {
   letter.value = buildLetter(form, LAW_INDEX);
+  letter.value.evidence = [...new Set([...letter.value.evidence, ...aiEvidence.value])];
   step.value = 4;
   record('popular', 'letter', 'checks');
 }
@@ -113,7 +152,7 @@ onMounted(async () => {
       <button v-for="t in TOOLS" :key="t.id" class="btn small" type="button" @click="jump(t.id)">{{ t.name }}</button>
     </nav>
 
-    <section id="tool-law" class="panel section">
+    <section id="tool-law" v-reveal class="panel section">
       <div class="panel-head">
         <h2>权威法条 AI 普法台</h2>
         <div class="tabs" role="tablist" aria-label="普法版本">
@@ -146,22 +185,40 @@ onMounted(async () => {
             <li><b>① 条文出处</b><span>《{{ law.law }}》{{ law.article }}<span v-if="!law.verbatim" class="chip amber" style="margin-left:6px">要点概述</span></span></li>
             <li><b>② 关键要件</b><span><span v-for="t in law.tags" :key="t" class="chip" style="margin:0 6px 4px 0">{{ t }}</span></span></li>
             <li><b>③ 法理推导</b><span>{{ law.plain }}</span></li>
-            <li><b>④ 溯源核验</b><span>原文可在 <a href="https://flk.npc.gov.cn" target="_blank" rel="noopener noreferrer" style="color:var(--gold-ink);text-decoration:underline">国家法律法规数据库</a> 检索核对，杜绝“幻觉法条”。</span></li>
+            <li><b>④ 溯源核验</b><span>可在 <a href="https://flk.npc.gov.cn" target="_blank" rel="noopener noreferrer" style="color:var(--gold-ink);text-decoration:underline">国家法律法规数据库</a> 检索核对原文。</span></li>
           </ol>
+          <div class="ai-tool">
+            <form class="law-question" @submit.prevent="askLaw">
+              <input v-model="lawQuestion" maxlength="800" class="input" aria-label="针对这条规定提问" placeholder="这条规定适用于我的情况吗？" />
+              <button class="btn primary" type="submit" :disabled="!lawQuestion.trim() || consult.pending">问{{ aiName() }}</button>
+            </form>
+            <p class="small muted">仅围绕所选条文回答，提问前请隐去个人信息。</p>
+            <div v-if="consult.pending" class="ai-wait"><span class="ai-working" role="status">正在对照所选规定</span><button type="button" class="btn small" @click="consult.reset">取消</button></div>
+            <p v-if="consult.error" class="note" role="alert">{{ consult.error }}可继续查阅上方法条。</p>
+            <div v-if="consult.data" class="ai-response" aria-live="polite">
+              <strong>{{ aiName(consult.data.source) }} · {{ consult.data.name }}</strong>
+              <p>{{ consult.data.relation }}</p>
+              <p>{{ consult.data.advice }}</p>
+              <p v-if="!consult.data.laws.length" class="small muted">当前条文未提供直接依据。</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="tool-privacy" class="panel section">
+    <section id="tool-privacy" v-reveal class="panel section">
       <div class="panel-head"><h2>隐私协议“照妖镜”</h2><span class="aside">粘贴任意 App 隐私政策，逐句标出风险</span></div>
       <div class="grid-2">
         <div>
           <textarea v-model="policy" class="textarea" style="min-height:260px" placeholder="在这里粘贴隐私政策或用户协议全文……" aria-label="隐私政策文本" />
-          <div style="display:flex;gap:8px;margin-top:10px">
-            <button class="btn primary" type="button" :disabled="!policy.trim()" @click="runScan">开始照妖</button>
-            <button class="btn" type="button" @click="policy = SAMPLE_POLICY">填入示例协议</button>
+          <div class="ai-actions">
+            <button class="btn" type="button" :disabled="!policy.trim()" @click="runScan">本地扫描</button>
+            <button v-if="review.pending" class="btn" type="button" @click="review.reset">取消复核</button>
+            <button v-else-if="portalContent.features.privacy !== false" class="btn primary" type="button" :disabled="!policy.trim() || policy.length > 8000" @click="reviewPolicy">AI 复核</button>
+            <button class="btn ghost" type="button" @click="policy = SAMPLE_POLICY">填入示例协议</button>
           </div>
-          <p class="muted small" style="margin-top:8px">文本只在本机浏览器中分析，不会上传。</p>
+          <p class="muted small" style="margin-top:8px">本地扫描不上传。<template v-if="portalContent.features.privacy !== false">点击「AI 复核」会将协议文字发送给{{ aiName() }}，请先删除个人信息。</template></p>
+          <p v-if="policy.length > 8000" class="note">单次可复核 8000 字，请选取部分条款。全文仍可本地扫描。</p>
         </div>
         <div v-if="scan">
           <div class="gauge">
@@ -171,7 +228,7 @@ onMounted(async () => {
               <text x="100" y="88" text-anchor="middle" font-size="34" font-weight="700" :fill="gaugeColor">{{ scan.score }}</text>
               <text x="100" y="110" text-anchor="middle" font-size="13" fill="var(--muted)">{{ scan.grade }}</text>
             </svg>
-            <p class="small" style="display:flex;gap:8px">
+            <p class="small" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">本地评分
               <span class="chip red">红 {{ scan.counts.red }}</span><span class="chip amber">黄 {{ scan.counts.yellow }}</span><span class="chip green">绿 {{ scan.counts.green }}</span>
             </p>
           </div>
@@ -188,9 +245,25 @@ onMounted(async () => {
         </div>
         <div v-else class="note" style="align-self:start">照妖镜会识别：强制授权、默认勾选、永久保存、敏感信息未单独同意、向第三方提供、用户画像、过度收集、单方变更、免责条款等风险，并标出用户权利保障条款。</div>
       </div>
+      <p v-if="review.pending" class="ai-working ai-tool" role="status">正在核对协议原句和相关法条</p>
+      <p v-if="review.error" class="note ai-tool" role="alert">{{ review.error }}已保留本地扫描结果。</p>
+      <div v-if="review.data" class="ai-tool" aria-live="polite">
+        <h3>{{ aiName(review.data.source) }}复核意见</h3>
+        <p>{{ review.data.summary }}</p>
+        <div class="grid-2">
+          <article v-for="(issue, index) in review.data.issues" :key="index" class="ai-response">
+            <strong>“{{ issue.quote }}”</strong>
+            <p>{{ issue.reason }}</p>
+            <p>{{ issue.action }}</p>
+            <button v-if="issue.law" type="button" class="law-link" @click="chooseLaw(issue.law); setSong(false); jump('law')">
+              查看《{{ LAW_INDEX[issue.law].law }}》{{ LAW_INDEX[issue.law].article }} →
+            </button>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <section id="tool-letter" class="panel section">
+    <section id="tool-letter" v-reveal class="panel section">
       <div class="panel-head"><h2>一键维权文书生成器</h2><span class="aside">3 步填报 · 生成《投诉举报书》与《电子取证清单》</span></div>
       <div class="stepper">
         <span :class="{ on: step === 1 }">① 选择问题类型</span><span :class="{ on: step === 2 }">② 填写案情</span><span :class="{ on: step === 3 }">③ 投诉人与诉求</span><span :class="{ on: step === 4 }">生成文书</span>
@@ -209,6 +282,27 @@ onMounted(async () => {
         <label><span class="field-label">发生日期</span><input v-model="form.date" class="input" type="date" /></label>
         <label><span class="field-label">涉及金额（元，可不填）</span><input v-model="form.amount" class="input" inputmode="decimal" /></label>
         <label class="full"><span class="field-label">事情经过</span><textarea v-model="form.facts" class="textarea" style="min-height:110px" :placeholder="'简要说明' + letterType.name + '的经过，如时间、地点、对方行为和你的损失'" /></label>
+        <div v-if="portalContent.features.letter !== false" class="full">
+          <div class="ai-actions">
+            <button v-if="!polish.pending" class="btn" type="button" :disabled="!form.facts.trim() || form.facts.length > 1500" @click="polish.run({ type: form.type, text: form.facts })">AI 整理案情</button>
+            <template v-else>
+              <span class="ai-working" role="status">正在整理事实和取证建议</span>
+              <button class="btn small" type="button" @click="polish.reset">取消</button>
+            </template>
+            <span class="small muted">可选。仅发送问题类型与事情经过（最多 1500 字），请先隐去个人信息。</span>
+          </div>
+          <p v-if="polish.error" class="note" role="alert">{{ polish.error }}可用原文继续填写。</p>
+          <div v-if="polish.data" class="ai-response" style="margin-top:10px">
+            <strong>{{ aiName(polish.data.source) }}建议稿 · 请核对事实、日期和金额</strong>
+            <p>{{ polish.data.draft }}</p>
+            <ul class="bullet"><li v-for="e in polish.data.evidence" :key="e">{{ e }}</li></ul>
+            <div class="ai-actions">
+              <button class="btn small primary" type="button" @click="acceptDraft">采用建议稿和取证清单</button>
+              <button class="btn small" type="button" @click="polish.reset">保留原文</button>
+            </div>
+          </div>
+          <p v-else-if="appliedDraft" class="small muted" role="status">已采用建议稿。<span v-if="aiEvidence.length">补充取证建议将附在文书后。</span><button type="button" class="law-link" @click="undoDraft">撤销采用</button></p>
+        </div>
         <div class="full" style="display:flex;gap:8px"><button class="btn" type="button" @click="step = 1">上一步</button><button class="btn primary" type="button" @click="step = 3">下一步</button></div>
       </div>
       <div v-else-if="step === 3" class="form-grid">
@@ -218,10 +312,10 @@ onMounted(async () => {
           <legend class="field-label">投诉请求</legend>
           <label v-for="d in letterType.demands" :key="d"><input v-model="form.demands" type="checkbox" :value="d" />{{ d }}</label>
         </fieldset>
-        <p class="full muted small">个人信息只用于在本机生成文书，不会上传。</p>
+        <p class="full muted small">AI 整理时仅发送案情和争议类型给{{ aiName() }}，请先隐去个人信息。单独填写的姓名和联系方式留在本机。</p>
         <div class="full" style="display:flex;gap:8px"><button class="btn" type="button" @click="step = 2">上一步</button><button class="btn gold" type="button" @click="generate">生成文书</button></div>
       </div>
-      <div v-else-if="letter" class="grid-2" style="grid-template-columns:1.4fr 1fr">
+      <div v-else-if="letter" class="grid-2 letter-preview">
         <div class="doc-paper">{{ letter.text }}</div>
         <div>
           <h3>电子取证清单</h3>
@@ -237,7 +331,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section id="tool-academic" class="panel section">
+    <section id="tool-academic" v-reveal class="panel section">
       <div class="panel-head"><h2>西大校园 AI 学术红绿灯</h2><span class="aside">论文 / 作业使用 AI 的诚信自查</span></div>
       <div class="grid-2">
         <div>
@@ -269,7 +363,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <section id="tool-handbook" class="panel section">
+    <section id="tool-handbook" v-reveal class="panel section">
       <div class="panel-head"><h2>广西生活高频法治避坑手册</h2></div>
       <div class="handbook-tabs" role="tablist">
         <button v-for="h in HANDBOOK" :key="h.id" role="tab" type="button" :aria-selected="scene.id === h.id" @click="chooseScene(h)"><span>{{ h.icon }}</span>{{ h.name }}</button>
@@ -281,7 +375,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <div class="section">
+    <div v-reveal class="section">
       <GameSlot title="数字民权反诈鉴真演练（邕城反诈局）" desc="呈现桂林文旅造谣图、桂柳话 AI 拟声诈骗录音、霸王隐私条款等高仿真生活陷阱，先肉眼甄别再开启 AI 透视揪出破绽，选对法条生成反击维权函。" />
     </div>
   </div>

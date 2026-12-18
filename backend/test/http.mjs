@@ -2,8 +2,8 @@ import { once } from 'node:events';
 import { randomBytes } from 'node:crypto';
 import { createApp } from '../src/app.mjs';
 
-export async function startApi(t, store, sendMail) {
-  const app = createApp({ store, sendMail, secret: randomBytes(32) });
+export async function startApi(t, store, sendMail, options = {}) {
+  const app = createApp({ store, sendMail, secret: randomBytes(32), ...options });
   const server = app.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));

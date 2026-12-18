@@ -24,7 +24,7 @@ function toVec(lon, lat) {
 }
 
 // 斐波那契点阵，形成均匀的数字化球面。
-const DOT_COUNT = 1400;
+const DOT_COUNT = 900;
 const DOTS = Array.from({ length: DOT_COUNT }, (_, i) => {
   const y = 1 - (i / (DOT_COUNT - 1)) * 2;
   const r = Math.sqrt(1 - y * y);
@@ -59,7 +59,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function draw(time) {
   const el = canvas.value;
   if (!el) return;
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const dpr = Math.min(devicePixelRatio || 1, 1.5);
   const size = el.clientWidth;
   if (el.width !== Math.round(size * dpr)) { el.width = el.height = Math.round(size * dpr); }
   const ctx = el.getContext('2d');
@@ -151,8 +151,10 @@ function draw(time) {
   }
 }
 
+// 约 30 帧/秒；离开视野或标签页隐藏时不绘制。拖动时全速以保证跟手。
+let lastFrame = 0;
 function loop(time) {
-  if (visible) draw(time);
+  if (visible && !document.hidden && (drag || time - lastFrame >= 33)) { lastFrame = time; draw(time); }
   if (!reduced || drag) raf = requestAnimationFrame(loop);
 }
 
@@ -168,7 +170,7 @@ function onMove(event) {
 function onUp() { drag = null; }
 
 onMounted(() => {
-  observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+  observer = new IntersectionObserver(entries => { visible = entries.at(-1).isIntersecting; });
   observer.observe(canvas.value);
   raf = requestAnimationFrame(loop);
   if (reduced) draw(0);

@@ -3,6 +3,10 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { CODE_SECONDS, RESEND_SECONDS, SESSION_SECONDS, databaseUnavailable } from './store.mjs';
 import { validPassword } from './password.mjs';
+import { legalHandler } from './legal-ai.mjs';
+import { portalRoutes } from './portal.mjs';
+import { ContentError } from './content.mjs';
+import { contentRoutes } from './content-routes.mjs';
 
 const digest = token => createHash('sha256').update(token).digest();
 const createCode = () => String(randomInt(1_000_000)).padStart(6, '0');
@@ -31,7 +35,8 @@ function limiter(limit, options = {}) {
   });
 }
 
-export function createApp({ store, sendMail, secret, trustLocalProxy = false }) {
+export function createApp({ store, sendMail, secret, trustLocalProxy = false, ai = null, portal = null,
+  content = null, jobs, adminEmails, runtime }) {
   const app = express();
   app.disable('x-powered-by');
   if (trustLocalProxy) app.set('trust proxy', 'loopback');
@@ -44,6 +49,11 @@ export function createApp({ store, sendMail, secret, trustLocalProxy = false }) 
     res.set('Cache-Control', 'no-store');
     next();
   });
+  // 门户允许访客体验。为付费接口单独限制来源、全站用量和请求体大小。
+  app.post('/api/ai/:task', limiter(12), content ? [] : limiter(300, {
+    windowMs: 24 * 60 * 60 * 1000, keyGenerator: () => 'ai', identifier: 'ai-daily',
+  }), express.json({ limit: '48kb', inflate: false }), legalHandler(ai, content, runtime));
+  if (content) app.use('/api', contentRoutes({ content, jobs, adminEmails, store, currentUser, limiter, ai, portal, runtime }));
   app.use(express.json({ limit: '4kb', inflate: false }));
 
   function requireEmail(req, res, next) {
@@ -107,15 +117,30 @@ export function createApp({ store, sendMail, secret, trustLocalProxy = false }) 
     res.json({ ...result, token, tokenType: 'Bearer', expiresIn: SESSION_SECONDS });
   });
 
-  app.get('/api/auth/me', async (req, res) => {
+  async function currentUser(req) {
     const token = /^Bearer ([\w-]{43})$/i.exec(req.headers.authorization ?? '')?.[1];
-    const user = token && await store.session(digest(token));
+    return token ? store.session(digest(token)) : undefined;
+  }
+
+  app.get('/api/auth/me', async (req, res) => {
+    const user = await currentUser(req);
     if (!user) return res.status(401).json({ error: 'UNAUTHORIZED' });
-    res.json({ user });
+    res.json({ user: { id: user.id, email: user.email } });
   });
+
+  // 没有传入门户存储时不挂载，前端会自动改用本机数据。
+  if (portal) {
+    const routes = portalRoutes({ portal, currentUser, limiter, content, runtime });
+    app.use('/api/portal', routes);
+    app.locals.closeStreams = routes.close; // 停止服务前断开多人庭审的长连接
+  }
 
   app.use((_req, res) => res.status(404).json({ error: 'NOT_FOUND' }));
   app.use((err, _req, res, _next) => {
+    if (err instanceof ContentError) return res.status(err.status).json({ error: err.code });
+    if (err.code === 'ER_NO_SUCH_TABLE' || err.code === 'ER_BAD_FIELD_ERROR') {
+      return res.status(503).json({ error: 'DATABASE_NOT_INITIALIZED' });
+    }
     if (err.status >= 400 && err.status < 500) {
       return res.status(err.status).json({ error: 'INVALID_REQUEST' });
     }

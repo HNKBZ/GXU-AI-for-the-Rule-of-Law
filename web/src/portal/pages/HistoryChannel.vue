@@ -50,7 +50,7 @@ function showCase(c) {
 <template>
   <ChannelHero :channel="channel" intro="展现新中国法治建设的宏阔历程与习近平法治思想的形成演进，自然引出新时代我国人工智能治理法治的领跑实践。" />
   <div class="wrap page-body">
-    <section class="panel">
+    <section v-reveal class="panel">
       <div class="panel-head"><h2>双轨交互编年史</h2><span class="aside">点击节点查看详解，支持语音朗读</span></div>
       <div class="timeline">
         <div>
@@ -80,14 +80,14 @@ function showCase(c) {
       </div>
     </section>
 
-    <section class="panel section">
+    <section v-reveal class="panel section">
       <div class="panel-head"><h2>全屏动态法治知识星图</h2><span class="aside">拖拽节点 · 检索高亮推理路径</span></div>
       <StarMap @select="onStar" />
       <p v-if="picked" class="note" style="margin-top:12px">已选中：<b>{{ picked.label }}</b>。在检索框中输入关键词，可看到它与“习近平法治思想”之间的关联路径。</p>
     </section>
 
-    <div class="grid-2 section">
-      <section class="panel">
+    <div v-reveal class="grid-2 section">
+      <section v-reveal class="panel">
         <div class="panel-head"><h2>法治中国成就数字墙</h2></div>
         <div class="stat-wall" style="grid-template-columns:repeat(2,minmax(0,1fr))">
           <div v-for="(a, i) in ACHIEVEMENTS" :key="a.label" class="stat">
@@ -97,7 +97,7 @@ function showCase(c) {
           </div>
         </div>
       </section>
-      <section class="panel">
+      <section v-reveal class="panel">
         <div class="panel-head"><h2>最新法规速递</h2><span class="aside">一句话看懂</span></div>
         <ul class="reg-list">
           <li v-for="r in NEW_REGULATIONS" :key="r.name">
@@ -108,7 +108,7 @@ function showCase(c) {
       </section>
     </div>
 
-    <section id="cases" class="panel section">
+    <section id="cases" v-reveal class="panel section">
       <div class="panel-head">
         <h2>全国典藏判例卷宗库</h2>
         <div class="tabs" role="tablist">
@@ -118,7 +118,7 @@ function showCase(c) {
         </div>
       </div>
       <div class="case-grid">
-        <button v-for="c in cases" :key="c.id" class="case-card" type="button" @click="showCase(c)">
+        <button v-for="c in cases" :key="c.id" v-tilt="6" class="case-card" type="button" @click="showCase(c)">
           <span class="meta">{{ c.court }} · {{ c.year }}</span>
           <h3>{{ c.title }}</h3>
           <p>{{ c.facts }}</p>
@@ -128,7 +128,7 @@ function showCase(c) {
       <p class="muted small" style="margin-top:10px">案情为公开报道的概括整理，完整内容请查阅裁判文书或法院发布的原文。</p>
     </section>
 
-    <div class="section">
+    <div v-reveal class="section">
       <GameSlot title="时空维权穿梭机" desc="零背诵门槛，任选一类广西日常维权难题，拖动时代滑块（1980s → 2000s → 2021 民法典 → AI 治理新时代），直观感受中国法治逐步兜底护民的历史巨变。" />
     </div>
   </div>

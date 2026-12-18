@@ -1,11 +1,12 @@
 <script setup>
 import { computed, nextTick, reactive, ref } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
-import GameSlot from '../components/GameSlot.vue';
+import AiCourt from '../components/AiCourt.vue';
 import { CHANNELS, DEBATES, PLEDGES } from '../data/content.js';
 import { LAW_INDEX } from '../data/laws.js';
 import { simulateAlgorithm } from '../engine/tools.js';
 import { canSpeak, speak, speakingId, stopSpeaking } from '../speech.js';
+import { remote, sendPledge } from '../api.js';
 import { record, state } from '../store.js';
 
 const channel = CHANNELS.find(c => c.id === 'ethics');
@@ -61,14 +62,30 @@ function speakUp() {
 
 // ---- 公约墙 ----
 const nickname = ref('');
-const signedNow = ref(false);
-function signPledge() {
+const signedNow = ref('');
+const pledgeError = ref('');
+const signing = ref(false);
+// 连上后端时显示全站签名，否则显示本机签名。
+const wall = computed(() => remote.counters ? remote.pledges : state.pledges.slice(0, 18));
+const wallTotal = computed(() => remote.counters ? remote.counters.pledges : state.pledges.length);
+async function signPledge() {
   const name = nickname.value.trim().slice(0, 12) || '西大 AI 学子';
-  state.pledges.unshift({ name, time: Date.now() });
-  state.pledges.splice(60);
-  nickname.value = '';
-  signedNow.value = true;
-  record('ethics', 'pledge');
+  pledgeError.value = '';
+  signing.value = true;
+  try {
+    const online = await sendPledge(name);
+    if (!online) {
+      state.pledges.unshift({ name, time: Date.now() });
+      state.pledges.splice(60);
+    }
+    nickname.value = '';
+    signedNow.value = online ? '已签署并上墙，感谢你成为智能向善的践行者！' : '后端暂未连接，签名先保存在本机。';
+    record('ethics', 'pledge');
+  } catch (error) {
+    pledgeError.value = error.status === 429 ? '签署太频繁，请稍后再试。' : error.message;
+  } finally {
+    signing.value = false;
+  }
 }
 const rotate = i => ((i * 37) % 7 - 3) * 0.6 + 'deg';
 </script>
@@ -76,7 +93,7 @@ const rotate = i => ((i * 37) % 7 - 3) * 0.6 + 'deg';
 <template>
   <ChannelHero :channel="channel" intro="法律是底线，伦理是高线。本频道深入剖析算法公平与智能伦理议题，引导青年 AI 人才树立“科技向善”的价值坐标。" />
   <div class="wrap page-body">
-    <section class="panel">
+    <section v-reveal class="panel">
       <div class="panel-head"><h2>算法黑箱可视化控制台</h2><span class="aside">四维滑块实验 · 教学模拟模型</span></div>
       <div class="grid-2" style="grid-template-columns:1fr 1.5fr">
         <div>
@@ -113,7 +130,7 @@ const rotate = i => ((i * 37) % 7 - 3) * 0.6 + 'deg';
       </div>
     </section>
 
-    <section class="panel section">
+    <section v-reveal class="panel section">
       <div class="panel-head"><h2>AI 法治思辨圆桌厅</h2><span class="aside">双席位语音辩论，你可以随时下场发言</span></div>
       <div class="tabs">
         <button v-for="t in DEBATES" :key="t.id" type="button" :aria-selected="topic.id === t.id" @click="chooseTopic(t)">{{ t.title }}</button>
@@ -138,7 +155,7 @@ const rotate = i => ((i * 37) % 7 - 3) * 0.6 + 'deg';
       <p class="muted small" style="margin-top:8px">辩论内容为预置论点，用于引导思考；接入大模型后可实时生成回应。</p>
     </section>
 
-    <section class="panel section">
+    <section v-reveal class="panel section">
       <div class="panel-head"><h2>德法共治与智能向善公约墙</h2></div>
       <div class="grid-2">
         <div>
@@ -151,24 +168,25 @@ const rotate = i => ((i * 37) % 7 - 3) * 0.6 + 'deg';
           </ol>
           <form style="display:flex;gap:8px;margin-top:14px" @submit.prevent="signPledge">
             <input v-model="nickname" class="input" maxlength="12" placeholder="署名（昵称即可）" aria-label="署名" />
-            <button class="btn gold" type="submit">签署倡议</button>
+            <button class="btn gold" type="submit" :disabled="signing">{{ signing ? '提交中' : '签署倡议' }}</button>
           </form>
-          <p v-if="signedNow" class="small" style="color:var(--green);margin-top:6px">已签署，感谢你成为智能向善的践行者！</p>
+          <p v-if="pledgeError" class="small" style="color:var(--red);margin-top:6px" role="alert">{{ pledgeError }}</p>
+          <p v-else-if="signedNow" class="small" style="color:var(--green);margin-top:6px" role="status">{{ signedNow }}</p>
         </div>
         <div>
-          <p class="field-label">已有 {{ state.pledges.length }} 人在本机签署</p>
+          <p class="field-label">已有 {{ wallTotal }} 人{{ remote.counters ? '在全站' : '在本机' }}签署</p>
           <div class="pledge-wall">
-            <div v-for="(p, i) in state.pledges.slice(0, 18)" :key="p.time" class="pledge-note" :style="{ '--r': rotate(i) }">
+            <div v-for="(p, i) in wall" :key="p.time + p.name + i" class="pledge-note" :style="{ '--r': rotate(i) }">
               <b>{{ p.name }}</b>{{ PLEDGES[i % PLEDGES.length].slice(0, 14) }}…
             </div>
-            <p v-if="!state.pledges.length" class="muted small">还没有人签署，来做第一个吧。</p>
+            <p v-if="!wall.length" class="muted small">还没有人签署，来做第一个吧。</p>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="section">
-      <GameSlot title="AI 治理听证质询庭（卧底审讯室）" desc="围绕广西本土算法侵权案，不设固定选项，用户自由输入问题盘问 3 位带语音立绘的 AI 涉案角色，结合证据识破算法黑箱推诿，适用法条与伦理规范宣判整改。" />
+    <div id="court" class="section">
+      <AiCourt />
     </div>
   </div>
 </template>

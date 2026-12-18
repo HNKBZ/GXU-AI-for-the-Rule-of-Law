@@ -159,10 +159,10 @@ function download() {
     </div>
   </header>
   <div class="wrap page-body">
-    <section class="panel">
+    <section v-reveal class="panel">
       <div class="panel-head"><h2>我的徽章</h2><span class="aside num">已点亮 {{ litCount() }} / {{ BADGES.length }}</span></div>
       <div class="badge-grid">
-        <a v-for="b in BADGES" :key="b.id" class="badge-item" :class="{ off: !badgeLit(b) }" :href="href(PATHS[b.id])">
+        <a v-for="b in BADGES" :key="b.id" v-tilt="10" class="badge-item" :class="{ off: !badgeLit(b) }" :href="href(PATHS[b.id])">
           <BadgeIcon :char="b.name[0]" :lit="badgeLit(b)" />
           <strong>{{ b.name }}</strong>
           <span>{{ b.place }}</span>
@@ -173,7 +173,7 @@ function download() {
       <p class="muted small" style="margin-top:12px">徽章进度保存在当前浏览器中。</p>
     </section>
 
-    <section class="panel section">
+    <section v-reveal class="panel section">
       <div class="panel-head"><h2>《桂法智鉴 · 法治素养电子荣誉证书》</h2></div>
       <form style="display:flex;gap:8px;flex-wrap:wrap;align-items:center" @submit.prevent="makeCertificate(!complete)">
         <input v-model="name" class="input" style="max-width:260px" maxlength="16" placeholder="证书上的姓名" aria-label="证书姓名" />

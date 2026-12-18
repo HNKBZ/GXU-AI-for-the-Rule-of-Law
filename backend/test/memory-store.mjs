@@ -3,9 +3,13 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { hashPassword, verifyPassword } from '../src/password.mjs';
 import { CODE_SECONDS, RESEND_SECONDS, SESSION_SECONDS } from '../src/store.mjs';
 
-export function memoryStore(now = Date.now) {
+export function memoryStore(now = Date.now, initialAccount) {
   const codes = new Map();
   const users = new Map();
+  if (initialAccount) {
+    const { email, hash } = initialAccount;
+    users.set(email, { id: '1', email, hash, disabled: false, createdAt: new Date(now()) });
+  }
   const sessions = new Map();
   function issueSession(account, tokenHash, isNewUser) {
     const user = { id: account.id, email: account.email };
@@ -36,18 +40,32 @@ export function memoryStore(now = Date.now) {
       row.mac = null;
       if (users.has(email)) return null;
       const hash = await hashPassword(password);
-      const user = { id: String(users.size + 1), email, hash };
+      const user = { id: String(users.size + 1), email, hash, disabled: false, createdAt: new Date(now()) };
       users.set(email, user);
       return issueSession(user, tokenHash, true);
     },
     async login(email, password, tokenHash) {
       const user = users.get(email);
-      if (!await verifyPassword(password, user?.hash)) return null;
+      if (!await verifyPassword(password, user?.hash) || user.disabled) return null;
       return issueSession(user, tokenHash, false);
     },
     async session(tokenHash) {
       const session = sessions.get(tokenHash.toString('hex'));
       return session && session.expiresAt > now() ? session.user : undefined;
+    },
+    async listUsers({ email, offset, limit }) {
+      const all = [...users.values()].reverse().filter(user => !email || user.email === email);
+      return { total: all.length, items: all.slice(offset, offset + limit).map(({ hash, ...user }) => user) };
+    },
+    async manageUser(id, disabled, protectedEmail) {
+      const user = [...users.values()].find(u => u.id === id);
+      if (!user) return null;
+      if (protectedEmail(user.email)) return { protected: true };
+      if (disabled !== undefined) user.disabled = disabled;
+      if (disabled !== false) {
+        for (const [key, session] of sessions) if (session.user.id === id) sessions.delete(key);
+      }
+      return { id, disabled: user.disabled };
     },
   };
 }

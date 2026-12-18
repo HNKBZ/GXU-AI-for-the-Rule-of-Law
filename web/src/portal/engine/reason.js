@@ -1,5 +1,5 @@
 // AI 法理推演：按关键词匹配场景，给出分步推理、适用法条和工具入口。
-// 目前为本地规则引擎，接入大模型后可在 reason() 中替换为接口调用，返回结构保持不变。
+// 为在线问答推荐站内工具，也在离线时提供场景参考。
 
 export const SCENARIOS = [
   {
@@ -107,7 +107,7 @@ const FALLBACK = {
   id: 'general', name: '一般法律咨询',
   fact: '暂未识别出具体场景。',
   relation: '建议补充：发生了什么、对方是谁、造成了什么损失。',
-  laws: ['xf5', 'mf1165'],
+  laws: [],
   conclusion: '可以先拨打 12348 公共法律服务热线获取免费法律咨询，或换个说法再问一次。',
   tools: [{ name: '12348 法律服务', url: 'https://www.12348.gov.cn' }],
 };
@@ -132,7 +132,7 @@ export function reason(question) {
     steps: [
       { title: '事实识别', body: scenario.fact },
       { title: '法律关系', body: scenario.relation },
-      { title: '法条检索', body: '匹配到 ' + scenario.laws.length + ' 条相关规定，见下方原文。' },
+      { title: '法条检索', body: scenario.laws.length ? '可展开下方 ' + scenario.laws.length + ' 条参考资料核对。' : '暂无匹配的本地法条。' },
       { title: '结论建议', body: scenario.conclusion },
     ],
     laws: scenario.laws,

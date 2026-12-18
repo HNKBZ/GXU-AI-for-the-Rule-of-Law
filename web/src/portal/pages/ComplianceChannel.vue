@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
 <template>
   <ChannelHero :channel="channel" intro="面向人工智能从业者与西大专业学子，提供“鉴真—签发—代码审计—护栏体检”全链路技术治理实验台。" />
   <div class="wrap page-body">
-    <section id="tool-verify" class="panel">
+    <section id="tool-verify" v-reveal class="panel">
       <div class="panel-head">
         <h2>多模态内容鉴真 & 国标水印签发闭环</h2>
         <div class="tabs" role="tablist">
@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <section id="tool-audit" class="panel section">
+    <section id="tool-audit" v-reveal class="panel section">
       <div class="panel-head">
         <h2>算法代码 / Prompt 合规审计台</h2>
         <div class="tabs" role="tablist">
@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
       </template>
     </section>
 
-    <section id="tool-ct" class="panel section">
+    <section id="tool-ct" v-reveal class="panel section">
       <div class="panel-head"><h2>大模型“法治 CT 体检舱”</h2><span class="aside">同题双屏：无护栏裸模型 vs 挂载中国法规护栏模型</span></div>
       <div class="tabs">
         <button v-for="c in CT_CASES" :key="c.id" type="button" :aria-selected="ctCase.id === c.id" @click="chooseCt(c)">{{ c.question.slice(0, 16) }}…</button>
@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
       </div>
     </section>
 
-    <div class="section">
+    <div v-reveal class="section">
       <GameSlot title="AI 安全合规压力测试台（红队攻防）" desc="用户充当安全测试员，输入诱导性违规指令同时测试裸模型与护栏模型，直观体验中国法治护栏如何精准拆解风险意图并依法合规拦截。" />
     </div>
   </div>

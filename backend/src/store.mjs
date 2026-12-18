@@ -25,9 +25,18 @@ export async function initSchema(pool) {
   if (!columns.length) {
     await pool.query('ALTER TABLE users ADD COLUMN password_hash VARCHAR(128) CHARACTER SET ascii COLLATE ascii_bin NULL');
   }
+  const [status] = await pool.query("SHOW COLUMNS FROM users LIKE 'disabled'");
+  if (!status.length) await pool.query('ALTER TABLE users ADD COLUMN disabled TINYINT UNSIGNED NOT NULL DEFAULT 0');
+  const [role] = await pool.query("SHOW COLUMNS FROM users LIKE 'is_admin'");
+  if (!role.length) await pool.query('ALTER TABLE users ADD COLUMN is_admin TINYINT UNSIGNED NOT NULL DEFAULT 0');
+  const [created] = await pool.query("SHOW COLUMNS FROM users LIKE 'created_at'");
+  if (!created.length) {
+    await pool.query('ALTER TABLE users ADD COLUMN created_at DATETIME(3) NULL DEFAULT NULL');
+    await pool.query('ALTER TABLE users MODIFY created_at DATETIME(3) NULL DEFAULT CURRENT_TIMESTAMP(3)');
+  }
 }
 
-async function transaction(pool, work) {
+export async function transaction(pool, work) {
   const db = await pool.getConnection();
   try {
     await db.beginTransaction();
@@ -98,8 +107,8 @@ export function mysqlStore(pool, now = Date.now) {
 
         await db.execute(
           'UPDATE auth_email_codes SET attempts_left = 0, code_mac = NULL WHERE email = ?', [email]);
-        const [[user]] = await db.execute('SELECT id, password_hash FROM users WHERE email = ?', [email]);
-        if (user?.password_hash != null) return null;
+        const [[user]] = await db.execute('SELECT id, password_hash, disabled FROM users WHERE email = ? FOR UPDATE', [email]);
+        if (user?.password_hash != null || user?.disabled) return null;
         const hash = await hashPassword(password);
         if (user) {
           // Only an unclaimed legacy account can set a password via registration.
@@ -116,16 +125,44 @@ export function mysqlStore(pool, now = Date.now) {
     },
 
     async login(email, password, tokenHash) {
-      const [[user]] = await pool.execute('SELECT id, password_hash FROM users WHERE email = ?', [email]);
+      const [[user]] = await pool.execute('SELECT id, password_hash FROM users WHERE email = ? AND disabled = 0', [email]);
       if (!await verifyPassword(password, user?.password_hash)) return null;
-      return issueSession(pool, tokenHash, user.id, email, false);
+      return transaction(pool, async db => {
+        const [[current]] = await db.execute('SELECT disabled FROM users WHERE id = ? FOR UPDATE', [user.id]);
+        if (!current || current.disabled) return null;
+        return issueSession(db, tokenHash, user.id, email, false);
+      });
     },
 
     async session(tokenHash) {
       const [[user]] = await pool.execute(
-        'SELECT u.id, u.email FROM auth_sessions s JOIN users u ON u.id = s.user_id ' +
-        'WHERE s.token_hash = ? AND s.expires_ms > ? AND u.password_hash IS NOT NULL', [tokenHash, now()]);
-      return user;
+        'SELECT u.id, u.email, u.is_admin FROM auth_sessions s JOIN users u ON u.id = s.user_id ' +
+        'WHERE s.token_hash = ? AND s.expires_ms > ? AND u.password_hash IS NOT NULL AND u.disabled = 0', [tokenHash, now()]);
+      if (user) return { id: String(user.id), email: user.email, isAdmin: user.is_admin === 1 };
+    },
+
+    async listUsers({ offset, limit, email }) {
+      const where = email ? ' WHERE email = ?' : '';
+      const args = email ? [email] : [];
+      const [[{ total }]] = await pool.query('SELECT COUNT(*) AS total FROM users' + where, args);
+      const [rows] = await pool.query('SELECT id,email,created_at,disabled,is_admin FROM users' + where +
+        ' ORDER BY id DESC LIMIT ? OFFSET ?', [...args, limit, offset]);
+      return { total: Number(total), items: rows.map(row => ({
+        id: String(row.id), email: row.email, createdAt: row.created_at, disabled: !!row.disabled,
+        isAdmin: row.is_admin === 1,
+      })) };
+    },
+
+    // 禁用与撤销会话原子执行，重新启用也不会复活旧令牌。
+    manageUser(id, disabled, protectedEmail) {
+      return transaction(pool, async db => {
+        const [[user]] = await db.execute('SELECT email,disabled,is_admin FROM users WHERE id = ? FOR UPDATE', [id]);
+        if (!user) return null;
+        if (user.is_admin === 1 || protectedEmail(user.email)) return { protected: true };
+        if (disabled !== undefined) await db.execute('UPDATE users SET disabled = ? WHERE id = ?', [Number(disabled), id]);
+        if (disabled !== false) await db.execute('DELETE FROM auth_sessions WHERE user_id = ?', [id]);
+        return { id, disabled: disabled ?? !!user.disabled };
+      });
     },
 
     async cleanup() {

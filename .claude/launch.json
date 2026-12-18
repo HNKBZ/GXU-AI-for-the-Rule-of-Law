@@ -27,6 +27,24 @@
         "cd app && npm run dev:h5"
       ],
       "port": 5174
+    },
+    {
+      "name": "backend-mock",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd backend && npm run mock"
+      ],
+      "port": 3100
+    },
+    {
+      "name": "web-mock",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        "cd web && npx vite --mode mock --port 5175 --strictPort"
+      ],
+      "port": 5175
     }
   ]
 }
