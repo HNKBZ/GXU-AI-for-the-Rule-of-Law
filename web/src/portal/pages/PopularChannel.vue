@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
 import LawCard from '../components/LawCard.vue';
+import ProbationGame from '../components/ProbationGame.vue';
 import SpeakButton from '../components/SpeakButton.vue';
 import { CHANNELS, HANDBOOK } from '../data/content.js';
 import { LAW_GROUPS, LAW_INDEX, LAWS, lawsOf } from '../data/laws.js';
@@ -21,6 +22,7 @@ const TOOLS = [
   { id: 'letter', name: '一键维权文书' },
   { id: 'academic', name: '西大 AI 学术红绿灯' },
   { id: 'handbook', name: '广西生活避坑手册' },
+  { id: 'probation', name: '互动影游《试用期》' },
 ];
 const jump = id => document.getElementById('tool-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -389,6 +391,11 @@ onMounted(async () => {
         <div><h3>应对策略</h3><ul class="bullet"><li v-for="t in scene.tips" :key="t">{{ t }}</li></ul><p class="chip gold" style="margin-top:12px">求助：{{ scene.hotline }}</p></div>
         <div class="law-list"><LawCard v-for="l in lawsOf(scene.laws)" :key="l.id" :law="l" :plain="false" /></div>
       </div>
+    </section>
+
+    <section id="tool-probation" v-reveal class="panel section">
+      <div class="panel-head"><h2>普法互动影游《试用期》</h2><span class="aside">第一份工作，第一堂法律课</span></div>
+      <ProbationGame />
     </section>
   </div>
 </template>

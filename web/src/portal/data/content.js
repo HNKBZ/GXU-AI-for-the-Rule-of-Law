@@ -16,7 +16,7 @@ export const CHANNELS = [
   {
     id: 'popular', no: '频道三', name: '桂智普法', path: '/popular',
     subtitle: '桂智普法 & 民权自救箱',
-    desc: 'AI 普法台、隐私协议照妖镜、维权文书、学术红绿灯',
+    desc: 'AI 普法台、隐私协议照妖镜、职场互动影游、维权文书',
     motto: '知法更会用法 · 贴近西大与广西百姓日常',
   },
   {

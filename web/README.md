@@ -38,6 +38,10 @@ npm run dev
 
 首页地球使用 NASA Earth Observatory 的 Blue Marble 影像，放在 `public/earth/`，来源和处理方式见同目录 `SOURCE.txt`。渲染代码在 `src/portal/earth.js`，不依赖 three。浏览器不支持 WebGL2 或影像加载失败时，改画 `data/land.js` 的陆地点阵。影像和点阵都不含国界。
 
+## 普法互动影游《试用期》
+
+位于「桂智普法」频道，以 iframe 嵌入外部网站，点击开始后才加载。链接写在 `src/portal/components/ProbationGame.vue` 的 `GAME_URL`。对方取消分享或更换分享码后会打不开，需要更新链接；图片依赖跨站 Cookie，在 Safari 等会拦截的浏览器里可能缺图，页面提供“在新窗口打开”。
+
 ## 人机共审 · 模拟法庭
 
 位于「智理伦理」频道。用户可以担任主审法官，或加入公众评议团异步投票。案情、证据结论、AI 助理建议和评分都写在 `src/portal/data/court.js`，不由模型生成；当事人的回答按关键词匹配预设证词。3D 场景在 `src/portal/game3d/courtroom.js`，开庭时才加载。

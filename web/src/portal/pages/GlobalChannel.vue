@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
 import BorderCheckpoint from '../components/BorderCheckpoint.vue';
 import SpeakButton from '../components/SpeakButton.vue';
@@ -14,11 +14,33 @@ const channel = CHANNELS.find(c => c.id === 'global');
 // ---- 资讯中心 ----
 const category = ref('domestic');
 const word = ref('');
+const newsPanel = ref(null);
+const wordPanel = ref(null);
+const wordSummary = ref(null);
+const listMode = ref(false);
 const syncing = ref(false);
 const syncedAt = ref(new Date());
 const news = computed(() => portalContent.news.filter(n => (word.value ? n.words.includes(word.value) : n.category === category.value)));
 function setCategory(id) { category.value = id; word.value = ''; record('global', 'news'); }
-function pickWord(w) { word.value = w; record('global', 'words'); }
+function showPanel(panel, focusTarget) {
+  if (!panel) return;
+  focusTarget?.focus({ preventScroll: true });
+  // 窄屏上导航会换行，给吸顶栏留出实际高度。
+  const headerHeight = document.querySelector('.site-header')?.offsetHeight ?? 0;
+  panel.style.scrollMarginTop = (headerHeight + 16) + 'px';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  panel.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' });
+}
+async function pickWord(w) {
+  word.value = w;
+  record('global', 'words');
+  // 等资讯卡片更新完再定位，避免列表高度变化影响滚动位置。
+  await nextTick();
+  showPanel(newsPanel.value, wordSummary.value);
+}
+function changeWord() {
+  showPanel(wordPanel.value, wordPanel.value?.querySelector('[aria-pressed="true"]') || wordPanel.value);
+}
 // 重新获取后台已发布的资讯；后端不可用时保留当前内容
 async function sync() {
   syncing.value = true;
@@ -61,15 +83,20 @@ const showMatrix = () => record('global', 'matrix');
 <template>
   <ChannelHero :channel="channel" intro="紧扣“统筹推进国内法治和涉外法治”，实时汇聚全球与国内法治热点，突出广西面向东盟开放合作的区位特色。" />
   <div class="wrap page-body">
-    <section v-reveal class="panel">
+    <section ref="newsPanel" class="panel news-panel">
       <div class="panel-head">
         <h2>国内外实时法治资讯中心</h2>
         <span class="aside">同步于 {{ syncedAt.toLocaleTimeString('zh-CN', { hour12: false }) }} <button class="btn small" type="button" :disabled="syncing" style="margin-left:8px" @click="sync">{{ syncing ? '同步中…' : '实时更新' }}</button></span>
       </div>
       <div class="tabs" role="tablist">
         <button v-for="c in NEWS_CATEGORIES" :key="c.id" role="tab" type="button" :aria-selected="!word && category === c.id" @click="setCategory(c.id)">{{ c.name }}</button>
-        <span v-if="word" class="chip gold">热词：{{ word }} <button type="button" aria-label="清除热词筛选" @click="word = ''">✕</button></span>
       </div>
+      <div v-if="word" class="word-filter">
+        <strong ref="wordSummary" tabindex="-1" role="status">「{{ word }}」相关资讯 · {{ news.length }} 条</strong>
+        <button type="button" class="btn small" @click="changeWord">换个热词</button>
+        <button type="button" class="btn small" aria-label="清除热词筛选" @click="word = ''">清除筛选</button>
+      </div>
+      <p v-if="!news.length" class="note" style="margin-top:14px">{{ word ? '当前没有匹配的资讯，请换个热词或清除筛选。' : '本栏目暂无资讯。' }}</p>
       <div class="news-grid" :style="{ opacity: syncing ? .45 : 1 }">
         <article v-for="n in news" :key="n.id" v-tilt="5" class="news-card">
           <div class="top">
@@ -89,7 +116,7 @@ const showMatrix = () => record('global', 'matrix');
           </footer>
         </article>
       </div>
-      <p class="muted small" style="margin-top:10px">本栏目{{ sourceLabel(category) }}。资讯经管理员核对原文后发布，内置内容为整理的示例资讯。</p>
+      <p class="muted small" style="margin-top:10px">{{ word ? '已跨栏目筛选。' : '本栏目' + sourceLabel(category) + '。' }}资讯经管理员核对原文后发布，内置内容为整理的示例资讯。</p>
     </section>
 
     <section v-reveal class="panel section">
@@ -147,9 +174,17 @@ const showMatrix = () => record('global', 'matrix');
           </div>
         </div>
       </section>
-      <section v-reveal class="panel">
-        <div class="panel-head"><h2>互动法治热词球</h2><span class="aside">点击热词筛选资讯</span></div>
-        <WordSphere :words="words" @pick="pickWord" />
+      <section ref="wordPanel" v-reveal class="panel word-panel" tabindex="-1" aria-label="互动法治热词球">
+        <div class="panel-head">
+          <h2>互动法治热词球</h2>
+          <span v-if="words.length" class="aside">点击热词查看资讯</span>
+          <button v-if="words.length" class="btn small" type="button" @click="listMode = !listMode">{{ listMode ? '显示词球' : '列表选词' }}</button>
+        </div>
+        <p v-if="!words.length" class="muted">当前资讯暂无热词。</p>
+        <div v-else-if="listMode" class="word-list">
+          <button v-for="w in words" :key="w" class="chip" type="button" :aria-pressed="word === w" @click="pickWord(w)">{{ w }}</button>
+        </div>
+        <WordSphere v-else :words="words" :selected="word" @pick="pickWord" />
       </section>
     </div>
 
@@ -174,3 +209,16 @@ const showMatrix = () => record('global', 'matrix');
     </div>
   </div>
 </template>
+
+<style scoped>
+.word-panel .panel-head, .word-filter, .word-list { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.word-panel h2, .word-filter strong { margin-right: auto; }
+.word-filter { margin-top: 14px; padding: 10px 14px; border-radius: 8px; background: var(--gold-soft); color: var(--gold-ink); }
+.word-filter strong, .word-list button { overflow-wrap: anywhere; }
+.word-list button { min-height: 34px; white-space: normal; font-size: 14px; }
+@media (max-width: 520px) {
+  .news-panel .panel-head { flex-wrap: wrap; gap: 6px; }
+  .word-panel .aside { order: 3; flex-basis: 100%; }
+  .word-filter strong { flex-basis: 100%; }
+}
+</style>

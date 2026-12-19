@@ -81,7 +81,7 @@ export async function createSmtpTransport(config) {
 }
 
 export function createMailer(config, transport) {
-  const senderName = '法镜 AI · 未来法治实验室';
+  const senderName = '桂法智鉴';
   return async (email, code) => {
     const sender = transport ?? await createSmtpTransport(config);
     await sender.sendMail({

@@ -17,7 +17,7 @@ export function greeting(date = new Date()) {
 
 export function welcome(isNewUser) {
   if (isNewUser === null) return '欢迎回来。';
-  return isNewUser ? '注册成功，欢迎使用法镜 AI。' : '登录成功，欢迎回来。';
+  return isNewUser ? '注册成功，欢迎使用桂法智鉴。' : '登录成功，欢迎回来。';
 }
 
 // 部分安卓机型没有完整的 Intl，这里自行拼接日期。

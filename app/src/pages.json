@@ -3,15 +3,15 @@
     {
       "path": "pages/register/index",
       "style": {
-        "navigationBarTitleText": "法镜 AI",
+        "navigationBarTitleText": "桂法智鉴",
         "navigationStyle": "custom"
       }
     }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "法镜 AI",
-    "navigationBarBackgroundColor": "#c3dedd",
+    "navigationBarTitleText": "桂法智鉴",
+    "navigationBarBackgroundColor": "#f7b9a0",
     "backgroundColor": "#ffffff"
   }
 }

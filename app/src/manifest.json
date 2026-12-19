@@ -1,7 +1,7 @@
 {
-  "name": "法镜 AI",
+  "name": "桂法智鉴",
   "appid": "",
-  "description": "法镜 AI · 未来法治实验室",
+  "description": "桂法智鉴 · AI 赋能法治建设与智能治理综合平台",
   "versionName": "0.1.0",
   "versionCode": "1",
   "transformPx": false,
@@ -28,7 +28,7 @@
     }
   },
   "h5": {
-    "title": "法镜 AI",
+    "title": "桂法智鉴",
     "router": { "mode": "hash", "base": "./" }
   },
   "uniStatistics": { "enable": false },

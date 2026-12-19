@@ -41,21 +41,21 @@ const hello = greeting()
 
 <style>
 .home-title { display: block; font-size: 24px; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
-.home-lead { display: block; margin-top: 6px; color: #52686d; }
+.home-lead { display: block; margin-top: 6px; color: #6b5558; }
 .home-heading { display: block; margin: 28px 0 4px; font-size: 18px; font-weight: 600; }
-.feature { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid #d3dfdd; }
+.feature { display: flex; align-items: center; padding: 14px 0; border-bottom: 1px solid #ecd9cc; }
 .feature-text { flex: 1; min-width: 0; }
 .feature-name { display: block; font-weight: 600; }
-.feature-summary { display: block; color: #52686d; font-size: 14px; }
+.feature-summary { display: block; color: #6b5558; font-size: 14px; }
 .feature-tag {
-  flex: none; margin-left: 12px; padding: 2px 8px; border-radius: 4px; background: #e9f2f0; color: #52686d; font-size: 13px;
+  flex: none; margin-left: 12px; padding: 2px 8px; border-radius: 4px; background: #fbe9dd; color: #6b5558; font-size: 13px;
 }
-.detail { padding: 12px 0; border-bottom: 1px solid #d3dfdd; }
-.detail-label { display: block; color: #52686d; font-size: 14px; }
+.detail { padding: 12px 0; border-bottom: 1px solid #ecd9cc; }
+.detail-label { display: block; color: #6b5558; font-size: 14px; }
 .detail-value { display: block; overflow-wrap: anywhere; }
 .home-signout {
-  height: 48px; margin-top: 28px; box-sizing: border-box; border: 1px solid #17616b; border-radius: 6px;
-  background: #ffffff; color: #17616b; font-size: 16px; line-height: 46px;
+  height: 48px; margin-top: 28px; box-sizing: border-box; border: 1px solid #a80e26; border-radius: 6px;
+  background: #ffffff; color: #a80e26; font-size: 16px; line-height: 46px;
 }
 .home-signout::after { border: none; }
 </style>

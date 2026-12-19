@@ -50,8 +50,8 @@ async function submit() {
       <image class="scene" src="/static/scene.svg" mode="aspectFill" aria-hidden="true" />
       <view class="brand-text">
         <view class="status-bar" />
-        <text class="brand-name">法镜 AI</text>
-        <text class="brand-lab">未来法治实验室</text>
+        <text class="brand-name">桂法智鉴</text>
+        <text class="brand-lab">AI 赋能法治建设与智能治理综合平台</text>
       </view>
     </view>
 
@@ -156,9 +156,9 @@ async function submit() {
 <style>
 .page { min-height: 100vh; }
 
-.brand { position: relative; height: calc(300px + var(--status-bar-height)); overflow: hidden; background: #cfe0d6; }
+.brand { position: relative; height: calc(300px + var(--status-bar-height)); overflow: hidden; background: #fbd3b2; }
 .scene { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.brand-text { position: relative; max-width: 480px; margin: 0 auto; padding: 28px 24px 0; box-sizing: border-box; color: #143f49; }
+.brand-text { position: relative; max-width: 480px; margin: 0 auto; padding: 28px 24px 0; box-sizing: border-box; color: #7a0c1e; }
 .status-bar { height: var(--status-bar-height); }
 .brand-name {
   display: block; font-family: Georgia, "Songti SC", "Noto Serif SC", "Source Han Serif SC", STZhongsong, SimSun, serif;
@@ -171,11 +171,11 @@ async function submit() {
   padding: 28px 24px calc(32px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: #ffffff;
 }
 .title { display: block; font-size: 26px; line-height: 1.3; font-weight: 600; }
-.lead { display: block; margin-top: 8px; color: #52686d; }
+.lead { display: block; margin-top: 8px; color: #6b5558; }
 
-.modes { display: flex; margin: -8px 0 16px; border-bottom: 1px solid #d3dfdd; }
-.mode { margin: 0 28px -1px 0; padding: 8px 2px; border-bottom: 3px solid transparent; color: #52686d; font-size: 20px; cursor: pointer; }
-.mode.active { border-bottom-color: #17616b; color: #15313a; font-weight: 600; }
+.modes { display: flex; margin: -8px 0 16px; border-bottom: 1px solid #ecd9cc; }
+.mode { margin: 0 28px -1px 0; padding: 8px 2px; border-bottom: 3px solid transparent; color: #6b5558; font-size: 20px; cursor: pointer; }
+.mode.active { border-bottom-color: #a80e26; color: #3a1218; font-weight: 600; }
 
 .field { margin-top: 24px; }
 .registering .brand { height: calc(164px + var(--status-bar-height)); }
@@ -183,11 +183,11 @@ async function submit() {
 .label { display: block; margin-bottom: 8px; font-weight: 600; }
 .input {
   height: 48px; padding: 0 14px; box-sizing: border-box;
-  border: 1px solid #7f9699; border-radius: 6px; background: #ffffff; font-size: 16px;
+  border: 1px solid #b39a90; border-radius: 6px; background: #ffffff; font-size: 16px;
 }
-.input:focus-within { border-color: #17616b; box-shadow: 0 0 0 2px #8fcac6; }
+.input:focus-within { border-color: #a80e26; box-shadow: 0 0 0 2px #f0b9a4; }
 .input.invalid { border-color: #b3261e; }
-.placeholder { color: #667c80; }
+.placeholder { color: #7d696a; }
 .code-row { display: flex; }
 .code { flex: 1; min-width: 0; }
 
@@ -196,16 +196,16 @@ async function submit() {
   font-size: 16px; line-height: 46px;
 }
 .btn::after { border: none; }
-.btn:focus-visible { outline: 3px solid #8fcac6; outline-offset: 1px; }
-.btn.primary { margin-top: 28px; background: #17616b; color: #ffffff; font-weight: 600; }
-.btn.primary[disabled] { background: #5f777b; color: #ffffff; }
-.btn.secondary { border-color: #17616b; background: #ffffff; color: #17616b; }
-.btn.secondary[disabled] { border-color: transparent; background: #e9f2f0; color: #52686d; }
-.btn.plain { margin-top: 8px; background: transparent; color: #17616b; }
+.btn:focus-visible { outline: 3px solid #f0b9a4; outline-offset: 1px; }
+.btn.primary { margin-top: 28px; background: #a80e26; color: #ffffff; font-weight: 600; }
+.btn.primary[disabled] { background: #8a6d70; color: #ffffff; }
+.btn.secondary { border-color: #a80e26; background: #ffffff; color: #a80e26; }
+.btn.secondary[disabled] { border-color: transparent; background: #fbe9dd; color: #6b5558; }
+.btn.plain { margin-top: 8px; background: transparent; color: #a80e26; }
 .btn.send { flex: none; width: 128px; margin: 0 0 0 12px; padding: 0 8px; }
 
 .error, .hint { display: block; margin-top: 8px; font-size: 14px; }
 .error { color: #b3261e; }
-.hint { color: #52686d; overflow-wrap: anywhere; }
+.hint { color: #6b5558; overflow-wrap: anywhere; }
 .alert { margin-top: 20px; padding: 12px 14px; border-radius: 6px; background: #fcefee; color: #b3261e; }
 </style>

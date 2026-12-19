@@ -55,8 +55,8 @@ test('邮件只发给一个收件人，响应不泄露验证码', async t => {
     activate: async (_email, _id, mac) => { saved = mac; return true; },
   }, send);
   const response = await api.send(email.toUpperCase());
-  assert.deepEqual(message.from, { name: '法镜 AI · 未来法治实验室', address: 'test@example.org' });
-  assert.equal(message.subject, '【法镜 AI · 未来法治实验室】注册验证码');
+  assert.deepEqual(message.from, { name: '桂法智鉴', address: 'test@example.org' });
+  assert.equal(message.subject, '【桂法智鉴】注册验证码');
   assert.deepEqual(message.to, { address: email });
   assert.match(message.text, /\b[0-9]{6}\b/);
   assert.equal(saved.length, 32);
