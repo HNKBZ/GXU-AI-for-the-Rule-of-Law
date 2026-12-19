@@ -15,6 +15,7 @@ import { useCourtStage } from '../useCourtStage.js';
 import CourtBars from './CourtBars.vue';
 import CourtJuror from './CourtJuror.vue';
 import CourtLessons from './CourtLessons.vue';
+import SpeakButton from './SpeakButton.vue';
 import './court.css';
 
 const c = reactive({ ...VOICE_CASE });
@@ -463,6 +464,7 @@ function printJudgment() {
         <h3>{{ c.title }}</h3>
         <p>{{ c.summary }}</p>
         <p class="small ct-dim">{{ c.link }}</p>
+        <SpeakButton :id="'court-' + c.id" :text="c.title + '。' + c.summary + c.link" label="听案情" style="color:inherit" />
         <div class="ct-roles">
           <button type="button" @click="start('judge')">
             <b>⚖️ 担任主审法官</b>

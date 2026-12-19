@@ -21,39 +21,49 @@ export const LETTER_TYPES = [
   },
 ];
 
-function today() {
-  const d = new Date();
-  return d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
-}
+const cnDate = d => d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日';
+const sentence = text => (/[。！？!?；;…”"]$/.test(text) ? text : text.replace(/[，,、.]$/, '') + '。');
 
-// form: { type, platform, date, amount, facts, name, contact, demands: [] }
+// form: { type, platform, date, amount, facts, name, contact, demands: [], evidence: [] }
+// blocks 供预览、打印和 Word 共用，text 供复制。kind 与 docx.js 的段落样式对应。
 export function buildLetter(form, lawIndex) {
   const type = LETTER_TYPES.find(t => t.id === form.type) || LETTER_TYPES[0];
   const laws = type.laws.map(id => lawIndex[id]).filter(Boolean);
   const demands = form.demands?.length ? form.demands : type.demands;
-  const lines = [
-    '投诉举报书',
-    '',
-    '致：' + type.target,
-    '',
-    '投诉人：' + (form.name || '（姓名）') + '　联系方式：' + (form.contact || '（电话或邮箱）'),
-    '被投诉方：' + (form.platform || '（平台或商家名称）'),
-    '',
-    '一、事实经过',
-    (form.date ? form.date + '，' : '') + (form.facts || '（请描述事情经过）') + (form.amount ? '涉及金额 ' + form.amount + ' 元。' : ''),
-    '',
-    '二、投诉请求',
-    ...demands.map((d, i) => (i + 1) + '. ' + d + '；'),
-    '',
-    '三、法律依据',
-    ...laws.map(law => '《' + law.law + '》' + law.article + (law.verbatim ? '：“' + law.text + '”' : '（要点）：' + law.text)),
-    '',
-    '综上，被投诉方的行为侵害了本人合法权益，恳请依法调查处理。',
-    '',
-    '投诉人：' + (form.name || '__________'),
-    today(),
+  const evidence = [...new Set([...type.evidence, ...(form.evidence || [])])];
+  const value = key => String(form[key] ?? '').trim();
+  const [year, month, day] = value('date').split('-').map(Number);
+  const date = day ? year + '年' + month + '月' + day + '日，' : '';
+  const facts = value('facts').split(/\s*\n\s*/).filter(Boolean).map(sentence);
+  const missing = [['platform', '被投诉方'], ['date', '发生日期'], ['facts', '事情经过'], ['name', '投诉人姓名'], ['contact', '联系方式']]
+    .filter(([key]) => !value(key)).map(([, label]) => label);
+  const story = facts.length ? facts : ['（请描述事情经过）'];
+  story[0] = date + story[0];
+  if (value('amount')) story.push('涉及金额 ' + value('amount') + ' 元。');
+  const blocks = [
+    { kind: 'title', text: '投诉举报书' },
+    { kind: 'line', text: '致：' + type.target },
+    { kind: 'line', text: '投诉人：' + (value('name') || '（姓名）') },
+    { kind: 'line', text: '联系方式：' + (value('contact') || '（电话或邮箱）') },
+    { kind: 'line', text: '被投诉方：' + (value('platform') || '（平台或商家名称）') },
+    { kind: 'heading', text: '一、事实经过' },
+    ...story.map(text => ({ kind: 'para', text })),
+    { kind: 'heading', text: '二、投诉请求' },
+    ...demands.map((d, i) => ({ kind: 'para', text: (i + 1) + '. ' + d + (i === demands.length - 1 ? '。' : '；') })),
+    { kind: 'heading', text: '三、法律依据' },
+    ...laws.map(law => ({ kind: 'para', text: '《' + law.law + '》' + law.article + (law.verbatim ? '：“' + law.text + '”' : (law.article.includes('要点') ? '：' : '（要点）：') + law.text) })),
+    { kind: 'para', text: '综上，被投诉方的行为侵害了本人合法权益，恳请依法调查处理。' },
+    { kind: 'sign', text: '投诉人（签名）：' + (value('name') || '__________') },
+    { kind: 'sign', text: cnDate(new Date()) },
   ];
-  return { title: type.name + '投诉举报书', text: lines.join('\n'), evidence: type.evidence };
+  // 清单另起一页，提交时可以不附。
+  const checklist = [
+    { kind: 'title', text: '电子取证清单', page: true },
+    ...evidence.map((e, i) => ({ kind: 'check', text: '□ ' + (i + 1) + '. ' + e })),
+    { kind: 'note', text: '本页供自己核对，不必随投诉书提交。文书由桂法智鉴普法工具按所填内容生成，不构成法律意见，提交前请核对事实、金额和法律依据。' },
+  ];
+  const text = blocks.map(b => (b.kind === 'heading' ? '\n' : '') + b.text).join('\n');
+  return { title: type.name.replace(/\s*\/\s*/g, '或') + '投诉举报书', text, blocks, checklist, evidence, missing };
 }
 
 export const ACADEMIC_USES = [

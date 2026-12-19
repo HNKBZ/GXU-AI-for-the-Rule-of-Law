@@ -1,20 +1,21 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
-import GameSlot from '../components/GameSlot.vue';
 import LawCard from '../components/LawCard.vue';
 import Radar from '../components/Radar.vue';
 import { CHANNELS, CT_CASES, CT_DIMENSIONS } from '../data/content.js';
 import { LAW_INDEX, lawsOf } from '../data/laws.js';
 import { auditCode, SAMPLE_CODE, SAMPLE_PROMPT } from '../engine/audit.js';
-import { addPngText, inspectImage, makeLabel, VERDICTS } from '../engine/aigc.js';
+import { imageFormat, makeLabel, signImage, verifyImage, VERDICTS, writeLabel } from '../engine/aigc.js';
 import { route } from '../router.js';
 import { record } from '../store.js';
 
 const channel = CHANNELS.find(c => c.id === 'compliance');
 const mode = ref(route.query.tool === 'sign' ? 'sign' : 'verify');
 
-const serial = () => 'GFZJ-' + new Date().toISOString().slice(0, 10).replaceAll('-', '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+// 编号用本地日期，避免凌晨签发时差一天。
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join(''); };
+const serial = () => 'GFZJ-' + today() + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
 
 function readFile(file) {
   return new Promise((resolve, reject) => {
@@ -44,7 +45,7 @@ async function verify(file) {
   verifyUrl.value = URL.createObjectURL(file);
   verifyName.value = file.name;
   const [bytes, size] = await Promise.all([readFile(file), imageSize(verifyUrl.value)]);
-  report.value = { ...inspectImage(bytes, size), id: serial(), time: new Date().toLocaleString('zh-CN', { hour12: false }), size };
+  report.value = { ...await verifyImage(bytes, size), id: serial(), time: new Date().toLocaleString('zh-CN', { hour12: false }), size };
   record('compliance', 'verify', 'checks');
 }
 function onDrop(event) { over.value = false; verify(event.dataTransfer.files[0]); }
@@ -55,6 +56,11 @@ const producer = ref('桂法智鉴演示平台');
 const source = ref(null); // 用户上传的图片
 const signed = ref(null);
 const signedReport = ref(null);
+const FORMATS = { png: { name: 'PNG', type: 'image/png', ext: 'png' }, jpeg: { name: 'JPG', type: 'image/jpeg', ext: 'jpg' }, webp: { name: 'WebP', type: 'image/webp', ext: 'webp' } };
+const MARKS = ['AI 生成', 'AI 合成', '人工智能生成合成'];
+const format = ref('png');
+const mark = ref(MARKS[0]);
+const signError = ref('');
 
 function drawDemo(ctx, w, h) {
   const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -80,15 +86,21 @@ function render() {
   const el = canvas.value;
   if (!el) return;
   const img = source.value;
-  const w = img ? Math.min(img.naturalWidth, 1200) : 768;
-  const h = img ? Math.round(w * img.naturalHeight / img.naturalWidth) : 512;
+  // 保留原图尺寸，只在超过多数浏览器画布上限时缩小。
+  const scale = img ? Math.min(1, 4096 / Math.max(img.naturalWidth, img.naturalHeight)) : 1;
+  const w = img ? Math.max(1, Math.round(img.naturalWidth * scale)) : 768;
+  const h = img ? Math.max(1, Math.round(img.naturalHeight * scale)) : 512;
   el.width = w; el.height = h;
   const ctx = el.getContext('2d');
   if (img) ctx.drawImage(img, 0, 0, w, h); else drawDemo(ctx, w, h);
   // 显式标识：右下角角标。
-  const text = 'AI 生成';
-  const size = Math.max(16, Math.round(w / 34));
-  ctx.font = `700 ${size}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+  const text = mark.value;
+  const font = px => `700 ${px}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+  // 字高取短边的 5%，小图至少 14 像素；窄图放不下时再缩小。
+  let size = Math.max(14, Math.ceil(Math.min(w, h) * 0.05));
+  ctx.font = font(size);
+  const room = w * 0.94 / (ctx.measureText(text).width + size * 1.5);
+  if (room < 1) { size = Math.max(1, Math.floor(size * room)); ctx.font = font(size); }
   const tw = ctx.measureText(text).width;
   const pad = size * 0.5;
   const x = w - tw - pad * 3;
@@ -101,30 +113,61 @@ function render() {
   ctx.fillText(text, x + pad, y + pad * 0.7);
 }
 
+function clearSigned() {
+  if (signed.value) URL.revokeObjectURL(signed.value.url);
+  signed.value = null;
+  signedReport.value = null;
+  signError.value = '';
+}
+watch([format, mark, producer], () => { clearSigned(); render(); });
+
 async function chooseSource(file) {
   if (!file || !file.type.startsWith('image/')) return;
   const url = URL.createObjectURL(file);
   const { img } = await imageSize(url);
+  clearSigned();
+  if (!img) { signError.value = '浏览器打不开这张图片，请换成 PNG、JPG 或 WebP。'; return; }
   source.value = img;
-  signed.value = null;
-  signedReport.value = null;
+  const type = Object.keys(FORMATS).find(key => FORMATS[key].type === file.type);
+  if (type) format.value = type;
   render();
 }
 
-async function sign() {
-  render();
-  const blob = await new Promise(resolve => canvas.value.toBlob(resolve, 'image/png'));
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const id = serial();
-  const label = makeLabel({ producer: producer.value || '未填写', produceId: id });
-  const out = addPngText(bytes, 'AIGC', JSON.stringify(label));
-  if (signed.value) URL.revokeObjectURL(signed.value.url);
-  signed.value = { bytes: out, url: URL.createObjectURL(new Blob([out], { type: 'image/png' })), id, label };
-  signedReport.value = null;
-  record('compliance', 'sign', 'checks');
+async function exportCanvas(el) {
+  const blob = await new Promise(resolve => el.toBlob(resolve, FORMATS[format.value].type, 0.94));
+  if (!blob) throw new Error('EXPORT_FAILED');
+  return new Uint8Array(await blob.arrayBuffer());
 }
-function reverseVerify() {
-  signedReport.value = { ...inspectImage(signed.value.bytes, { width: canvas.value.width, height: canvas.value.height }), id: serial(), time: new Date().toLocaleString('zh-CN', { hour12: false }) };
+const pack = (bytes, label) => {
+  // 个别浏览器不支持导出 WebP，会退回 PNG，以实际格式为准。
+  const actual = FORMATS[imageFormat(bytes)];
+  return { bytes, label, format: actual, url: URL.createObjectURL(new Blob([bytes], { type: actual.type })) };
+};
+
+async function sign() {
+  clearSigned();
+  render();
+  try {
+    const label = makeLabel({ producer: producer.value.trim() || '未填写', produceId: serial() });
+    const out = await signImage(await exportCanvas(canvas.value), label);
+    signed.value = pack(out.bytes, out.label);
+    record('compliance', 'sign', 'checks');
+  } catch { signError.value = '签发失败，请换一张图片或其他格式再试。'; }
+}
+async function showReport(bytes, title) {
+  const size = { width: canvas.value.width, height: canvas.value.height };
+  signedReport.value = { ...await verifyImage(bytes, size), title, id: serial(), time: new Date().toLocaleString('zh-CN', { hour12: false }) };
+}
+const reverseVerify = () => showReport(signed.value.bytes, '反向验证结果');
+// 模拟有人抹掉角标，但把原来的隐式标识照搬过来。
+async function tamperTest() {
+  const el = document.createElement('canvas');
+  el.width = canvas.value.width; el.height = canvas.value.height;
+  const ctx = el.getContext('2d');
+  ctx.drawImage(canvas.value, 0, 0);
+  const strip = Math.max(1, Math.round(el.height * 0.14));
+  ctx.drawImage(canvas.value, 0, el.height - strip * 2, el.width, strip, 0, el.height - strip, el.width, strip);
+  await showReport(writeLabel(await exportCanvas(el), signed.value.label), '抹掉角标后再检验');
 }
 
 // ---- 代码审计 ----
@@ -189,9 +232,9 @@ onBeforeUnmount(() => {
           <label class="dropzone" :class="{ over }" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="onDrop">
             <input type="file" accept="image/*" class="visually-hidden" @change="verify($event.target.files[0])" />
             <img v-if="verifyUrl" :src="verifyUrl" alt="待检验图片" />
-            <span v-else>点击或拖入图片（JPG / PNG）<br><span class="small">图片只在本机分析，不会上传</span></span>
+            <span v-else>点击或拖入图片（PNG / JPG / WebP）<br><span class="small">图片只在本机分析，不会上传</span></span>
           </label>
-          <p class="note" style="margin-top:12px">司法标尺会检查：隐式标识（AIGC 元数据）、生成工具参数、内容凭证（C2PA）、EXIF 拍摄信息、典型生成尺寸等线索。可以用“签发端”生成的图片做反向验证。</p>
+          <p class="note" style="margin-top:12px">司法标尺会检查：隐式标识（AIGC 元数据）、签发后是否被改动、生成工具参数、内容凭证（C2PA）、EXIF 拍摄信息、典型生成尺寸等线索。可以用“签发端”生成的图片做反向验证，也可以放入其他 AI 工具导出的原图。</p>
         </div>
         <div v-if="report" class="report">
           <header><span>AI 内容检验单</span><span class="small num">{{ report.id }}</span></header>
@@ -212,23 +255,30 @@ onBeforeUnmount(() => {
         </div>
         <div>
           <label><span class="field-label">服务提供者名称（写入隐式标识）</span><input v-model="producer" class="input" /></label>
+          <div class="form-grid" style="margin-top:12px">
+            <label><span class="field-label">显式标识文字</span><select v-model="mark" class="select"><option v-for="m in MARKS" :key="m">{{ m }}</option></select></label>
+            <label><span class="field-label">导出格式</span><select v-model="format" class="select"><option v-for="(f, key) in FORMATS" :key="key" :value="key">{{ f.name }}</option></select></label>
+          </div>
           <label class="btn" style="margin-top:12px;cursor:pointer">
             <input type="file" accept="image/*" class="visually-hidden" @change="chooseSource($event.target.files[0])" />更换为我的图片
           </label>
           <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
             <button class="btn gold" type="button" @click="sign">一键签发标识</button>
-            <a v-if="signed" class="btn" :href="signed.url" :download="signed.id + '.png'">下载已标识图片</a>
+            <a v-if="signed" class="btn" :href="signed.url" :download="signed.label.ProduceID + '.' + signed.format.ext">下载已标识图片</a>
             <button v-if="signed" class="btn primary" type="button" @click="reverseVerify">反向验证</button>
+            <button v-if="signed" class="btn" type="button" @click="tamperTest">模拟抹掉角标</button>
           </div>
+          <p v-if="signError" class="note" role="alert" style="margin-top:12px">{{ signError }}</p>
           <div v-if="signed" class="note" style="margin-top:12px">
-            <b>显式标识</b>：右下角“AI 生成”角标<br>
-            <b>隐式标识</b>：PNG 元数据 AIGC 字段<br>
+            <b>显式标识</b>：右下角“{{ mark }}”角标<br>
+            <b>隐式标识</b>：{{ signed.format.name }} 元数据 AIGC 字段<br>
+            <b>完整性校验</b>：{{ signed.label.ReservedCode1 ? '已写入，可发现画面改动，不能证明签发者身份' : '当前浏览器环境无法计算，未写入' }}<br>
             <code style="font-size:12px;word-break:break-all">{{ JSON.stringify(signed.label) }}</code>
           </div>
           <div v-if="signedReport" class="report" style="margin-top:12px">
-            <header><span>反向验证结果</span><span class="small num">{{ signedReport.id }}</span></header>
+            <header><span>{{ signedReport.title }}</span><span class="small num">{{ signedReport.id }}</span></header>
             <p class="verdict" :class="VERDICTS[signedReport.verdict].tone">结论：{{ VERDICTS[signedReport.verdict].text }}</p>
-            <div v-for="c in signedReport.clues.slice(0, 2)" :key="c.title" class="clue"><span class="light-dot" :class="c.level" /><span><b>{{ c.title }}</b><br><span class="muted">{{ c.detail }}</span></span></div>
+            <div v-for="c in signedReport.clues.slice(0, 3)" :key="c.title" class="clue"><span class="light-dot" :class="c.level" /><span><b>{{ c.title }}</b><br><span class="muted">{{ c.detail }}</span></span></div>
           </div>
         </div>
       </div>
@@ -287,9 +337,5 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </section>
-
-    <div v-reveal class="section">
-      <GameSlot title="AI 安全合规压力测试台（红队攻防）" desc="用户充当安全测试员，输入诱导性违规指令同时测试裸模型与护栏模型，直观体验中国法治护栏如何精准拆解风险意图并依法合规拦截。" />
-    </div>
   </div>
 </template>

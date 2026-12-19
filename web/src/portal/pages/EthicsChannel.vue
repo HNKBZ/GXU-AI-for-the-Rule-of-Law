@@ -95,7 +95,7 @@ const rotate = i => ((i * 37) % 7 - 3) * 0.6 + 'deg';
   <div class="wrap page-body">
     <section v-reveal class="panel">
       <div class="panel-head"><h2>算法黑箱可视化控制台</h2><span class="aside">四维滑块实验 · 教学模拟模型</span></div>
-      <div class="grid-2" style="grid-template-columns:1fr 1.5fr">
+      <div class="grid-2 wide-right">
         <div>
           <div v-for="s in SLIDERS" :key="s.key" class="slider-row">
             <label :for="'s-' + s.key">{{ s.name }}</label>

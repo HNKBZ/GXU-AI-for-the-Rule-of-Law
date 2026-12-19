@@ -6,7 +6,8 @@ import LawCard from '../components/LawCard.vue';
 import Modal from '../components/Modal.vue';
 import ParticleField from '../components/ParticleField.vue';
 import SpeakButton from '../components/SpeakButton.vue';
-import { CHANNELS, COMPASS, ROLES } from '../data/content.js';
+import ThoughtCompass from '../components/ThoughtCompass.vue';
+import { CHANNELS, ROLES } from '../data/content.js';
 import { portalContent, quizList, reloadContent, sourceLabel, viewNews } from '../content.js';
 import { LAW_INDEX, LAWS, lawsOf } from '../data/laws.js';
 import { aiName, consultResult, useLegalAI } from '../engine/useLegalAI.js';
@@ -74,14 +75,6 @@ function spotlight(event) {
   el.style.setProperty('--sy', event.clientY - rect.top + 'px');
 }
 const ticker = computed(() => [...portalContent.news].sort((a, b) => (b.heat || 0) - (a.heat || 0) || b.date.localeCompare(a.date)).slice(0, 8));
-
-// ---- 罗盘 ----
-const compassOpen = ref(null);
-const spoke = i => {
-  const a = -Math.PI / 2 + (i / COMPASS.length) * Math.PI * 2;
-  return { x: 170 + Math.cos(a) * 128, y: 170 + Math.sin(a) * 128, lx: 170 + Math.cos(a) * 58, ly: 170 + Math.sin(a) * 58 };
-};
-const channelOf = id => CHANNELS.find(c => c.id === id);
 
 // ---- 热榜 ----
 const hotOffset = ref(0);
@@ -174,11 +167,8 @@ onBeforeUnmount(() => clearInterval(countdown));
         <p class="role-tip" aria-live="polite">{{ role ? role.tip : '选择身份后，将高亮为你推荐的频道。' }}</p>
       </div>
       <div class="globe-box">
-        <span class="orbit o1" aria-hidden="true" />
-        <span class="orbit o2" aria-hidden="true"><i /></span>
-        <span class="orbit o3" aria-hidden="true"><i /></span>
         <Globe />
-        <p class="globe-caption">南宁 · 连接北京与东盟十国</p>
+        <p class="globe-caption">南宁 · 连接北京与东盟十国<br><small>影像：NASA Earth Observatory</small></p>
       </div>
     </div>
     <div class="pulse-bar">
@@ -248,30 +238,13 @@ onBeforeUnmount(() => clearInterval(countdown));
       </template>
     </section>
 
+    <section v-reveal class="panel" style="margin-top:28px">
+      <div class="panel-head"><h2>十一个坚持 · 法治思想星盘</h2><span class="aside">点击任意一项查看要义与对应频道</span></div>
+      <ThoughtCompass />
+    </section>
+
     <div class="home-columns">
       <section v-reveal="0" class="panel">
-        <div class="panel-head"><h2>法治思想核心罗盘</h2><span class="aside">十一个坚持</span></div>
-        <div class="compass">
-          <svg viewBox="0 0 340 340" role="group" aria-label="习近平法治思想十一个坚持">
-            <circle cx="170" cy="170" r="150" fill="none" stroke="var(--line-strong)" stroke-dasharray="2 4" />
-            <circle cx="170" cy="170" r="128" fill="none" stroke="var(--gold)" stroke-opacity=".5" />
-            <line v-for="(c, i) in COMPASS" :key="'l' + i" :x1="spoke(i).lx" :y1="spoke(i).ly" :x2="spoke(i).x" :y2="spoke(i).y" stroke="var(--line-strong)" />
-            <circle cx="170" cy="170" r="56" fill="var(--navy)" />
-            <text x="170" y="164" text-anchor="middle" fill="var(--panel)" font-size="13" font-weight="700" font-family="var(--serif)">习近平</text>
-            <text x="170" y="183" text-anchor="middle" fill="var(--panel)" font-size="13" font-weight="700" font-family="var(--serif)">法治思想</text>
-            <g
-              v-for="(c, i) in COMPASS" :key="c.title" class="spoke" :class="{ on: compassOpen === c }" tabindex="0" role="button" :aria-label="c.title"
-              @click="compassOpen = c" @keydown.enter="compassOpen = c"
-            >
-              <circle :cx="spoke(i).x" :cy="spoke(i).y" r="24" />
-              <text :x="spoke(i).x" :y="spoke(i).y + 4" text-anchor="middle">{{ c.short }}</text>
-            </g>
-          </svg>
-        </div>
-        <p class="muted small" style="text-align:center">点击任意一项查看要义与对应频道</p>
-      </section>
-
-      <section v-reveal="1" class="panel">
         <div class="panel-head">
           <h2>实时法治热榜 Top 5</h2>
           <button class="btn small" type="button" :disabled="refreshing" @click="refresh">{{ refreshing ? '抓取中…' : '一键刷新' }}</button>
@@ -289,7 +262,7 @@ onBeforeUnmount(() => clearInterval(countdown));
         <p class="muted small" style="margin-top:8px">刷新于 {{ lastFetch.toLocaleTimeString('zh-CN', { hour12: false }) }} · 国内资讯{{ sourceLabel('domestic') }}</p>
       </section>
 
-      <section v-reveal="2" class="panel blind-box">
+      <section v-reveal="1" class="panel blind-box">
         <div class="panel-head"><h2>今日法治情景盲盒</h2><span v-if="phase === 'open'" class="timer-ring num">⏱ {{ left }} 秒</span></div>
         <template v-if="phase === 'closed'">
           <svg class="box-art" viewBox="0 0 120 120" aria-hidden="true">
@@ -346,17 +319,6 @@ onBeforeUnmount(() => clearInterval(countdown));
       </div>
     </section>
   </div>
-
-  <Modal v-if="compassOpen" :title="compassOpen.title" @close="compassOpen = null">
-    <p><span class="chip gold">精炼要义</span></p>
-    <p style="margin-top:8px">{{ compassOpen.essence }}</p>
-    <p style="margin-top:14px"><span class="chip">在本站</span></p>
-    <p style="margin-top:8px" class="muted">{{ compassOpen.here }}</p>
-    <div style="display:flex;gap:8px;margin-top:18px">
-      <a class="btn primary" :href="href(channelOf(compassOpen.channel).path)" @click="compassOpen = null">前往「{{ channelOf(compassOpen.channel).name }}」</a>
-      <SpeakButton id="compass" :text="compassOpen.title + '。' + compassOpen.essence" />
-    </div>
-  </Modal>
 
   <Modal v-if="reading" title="30 秒 AI 法理速读" @close="reading = null">
     <h3>{{ reading.title }}</h3>

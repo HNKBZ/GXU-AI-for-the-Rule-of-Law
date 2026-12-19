@@ -1,14 +1,24 @@
 <script setup>
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { CHANNELS } from '../data/content.js';
 import { lawsOf } from '../data/laws.js';
 import { aiName, consultResult, useLegalAI } from '../engine/useLegalAI.js';
 import { go, href } from '../router.js';
-import { canListen, canSpeak, listenOnce, speak, stopSpeaking } from '../speech.js';
+import { voiceName } from '../engine/voice.js';
+import { canListen, canSpeak, currentVoice, listenOnce, speak, speakingId, stopSpeaking, voices } from '../speech.js';
+import { state } from '../store.js';
 
 const open = ref(false);
 const text = ref('');
 const listening = ref(false);
+const RATES = [[0.8, '慢速'], [1, '正常'], [1.25, '较快'], [1.5, '快速']];
+const tryVoice = () => speak('你好，我是桂智法韵。遇到消费纠纷，可以先保存订单和聊天记录。', 'try-voice');
+const voiceHint = computed(() => {
+  if (!voices.value.length) return '没有找到普通话音色，可能读不出来。可以改用 Edge 浏览器。';
+  if (voices.value.some(v => !v.localService)) return '标有“联网”的音色更自然，朗读的文字会发给浏览器厂商合成。';
+  return '当前是系统自带音色，文字不会外发。用 Edge 浏览器打开可以选更自然的音色。';
+});
+function chooseVoice(uri) { state.speech.voice = uri; stopSpeaking(); tryVoice(); }
 const consult = useLegalAI('consult');
 const log = ref([{ from: 'bot', text: '你好，我是“桂智法韵”助手。可以问我法律问题，也可以说“去合规工坊”“朗读本页重点”。' }]);
 const logBox = ref(null);
@@ -88,6 +98,19 @@ function toolHref(tool) { return tool.url || href(tool.path, tool.query); }
       <strong>桂智法韵 · 语音助手</strong>
       <button class="btn small ghost" style="color:#f6ead0" type="button" @click="toggle">收起</button>
     </header>
+    <details v-if="canSpeak" class="speech-settings">
+      <summary>朗读设置<span class="muted">{{ currentVoice ? voiceName(currentVoice) : '系统默认音色' }}</span></summary>
+      <div class="speech-row">
+        <select v-if="voices.length" class="select" aria-label="朗读音色" :value="currentVoice?.voiceURI" @change="chooseVoice($event.target.value)">
+          <option v-for="v in voices" :key="v.voiceURI" :value="v.voiceURI">{{ voiceName(v) }}{{ v.localService ? '' : '（联网）' }}</option>
+        </select>
+        <select v-model.number="state.speech.rate" class="select" aria-label="朗读语速" @change="stopSpeaking">
+          <option v-for="[value, name] in RATES" :key="value" :value="value">{{ name }}</option>
+        </select>
+        <button class="btn small" type="button" @click="tryVoice">{{ speakingId === 'try-voice' ? '停止' : '试听' }}</button>
+      </div>
+      <p class="muted small">{{ voiceHint }}</p>
+    </details>
     <div ref="logBox" class="assistant-log" aria-live="polite">
       <div v-for="(m, i) in log" :key="i" class="msg" :class="m.from">
         <strong v-if="m.source" class="msg-source">{{ m.source }}</strong>{{ m.text }}

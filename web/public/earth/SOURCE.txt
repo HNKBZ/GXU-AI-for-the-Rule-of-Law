@@ -1,0 +1,6 @@
+blue-marble.webp
+
+来源：NASA Earth Observatory，Blue Marble: Next Generation（含地形与海底地形，2004 年 12 月）
+原图：https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december/world.topo.bathy.200412.3x5400x2700.jpg
+处理：缩小到 3072×1536 并转为 WebP，未改动内容。图上不含国界。
+署名：NASA Earth Observatory / Reto Stöckli

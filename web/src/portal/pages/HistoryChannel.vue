@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
-import GameSlot from '../components/GameSlot.vue';
 import LawCard from '../components/LawCard.vue';
 import Modal from '../components/Modal.vue';
 import SpeakButton from '../components/SpeakButton.vue';
@@ -127,10 +126,6 @@ function showCase(c) {
       </div>
       <p class="muted small" style="margin-top:10px">案情为公开报道的概括整理，完整内容请查阅裁判文书或法院发布的原文。</p>
     </section>
-
-    <div v-reveal class="section">
-      <GameSlot title="时空维权穿梭机" desc="零背诵门槛，任选一类广西日常维权难题，拖动时代滑块（1980s → 2000s → 2021 民法典 → AI 治理新时代），直观感受中国法治逐步兜底护民的历史巨变。" />
-    </div>
   </div>
 
   <Modal v-if="openCase" :title="openCase.title" @close="openCase = null">

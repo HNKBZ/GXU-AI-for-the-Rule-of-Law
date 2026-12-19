@@ -1,12 +1,13 @@
 <script setup>
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import ChannelHero from '../components/ChannelHero.vue';
-import GameSlot from '../components/GameSlot.vue';
 import LawCard from '../components/LawCard.vue';
+import SpeakButton from '../components/SpeakButton.vue';
 import { CHANNELS, HANDBOOK } from '../data/content.js';
 import { LAW_GROUPS, LAW_INDEX, LAWS, lawsOf } from '../data/laws.js';
 import { SAMPLE_POLICY, scanPolicy } from '../engine/privacy.js';
 import { portalContent } from '../content.js';
+import { buildDocx, DOCX_TYPE } from '../engine/docx.js';
 import { aiName, useLegalAI } from '../engine/useLegalAI.js';
 import { ACADEMIC_USES, academicLight, buildLetter, declarationTemplate, LETTER_TYPES } from '../engine/tools.js';
 import { route } from '../router.js';
@@ -95,8 +96,7 @@ function undoDraft() {
 function chooseType(id) { form.type = id; form.demands = [...LETTER_TYPES.find(t => t.id === id).demands]; }
 chooseType('pricing');
 function generate() {
-  letter.value = buildLetter(form, LAW_INDEX);
-  letter.value.evidence = [...new Set([...letter.value.evidence, ...aiEvidence.value])];
+  letter.value = buildLetter({ ...form, evidence: aiEvidence.value }, LAW_INDEX);
   step.value = 4;
   record('popular', 'letter', 'checks');
 }
@@ -104,21 +104,32 @@ const copied = ref('');
 async function copy(text, key) {
   try { await navigator.clipboard.writeText(text); copied.value = key; setTimeout(() => { copied.value = ''; }, 1500); } catch { copied.value = ''; }
 }
-function download() {
-  const text = letter.value.text + '\n\n附：电子取证清单\n' + letter.value.evidence.map((e, i) => (i + 1) + '. ' + e).join('\n');
-  const url = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/plain;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: letter.value.title + '.txt' });
+function save(data, type, extension) {
+  const now = new Date();
+  const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('');
+  const url = URL.createObjectURL(new Blob([data], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: letter.value.title + '_' + day + extension });
   a.click();
-  URL.revokeObjectURL(url);
+  // 部分手机浏览器会在点击之后才读取文件。
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+const letterPages = () => [...letter.value.blocks, ...letter.value.checklist];
+function downloadWord() { save(buildDocx(letter.value.title, letterPages()), DOCX_TYPE, '.docx'); }
+function downloadText() {
+  save('\uFEFF' + letter.value.text + '\n\n' + letter.value.checklist.map(b => b.text).join('\n'), 'text/plain;charset=utf-8', '.txt');
+}
+const printBlocked = ref(false);
 function printLetter() {
   const win = window.open('', '_blank');
+  printBlocked.value = !win;
   if (!win) return;
   const escape = s => s.replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
-  const [title, ...rest] = letter.value.text.split('\n');
   win.document.write(`<!doctype html><meta charset="utf-8"><title>${escape(letter.value.title)}</title>
-<style>body{font:16px/2 SimSun,"Songti SC",serif;max-width:680px;margin:40px auto;padding:0 20px;white-space:pre-wrap}h1{text-align:center;font-size:24px;letter-spacing:.3em}h2{font-size:18px}</style>
-<h1>${escape(title)}</h1>${escape(rest.join('\n'))}<h2>附：电子取证清单</h2>${letter.value.evidence.map((e, i) => (i + 1) + '. ' + escape(e)).join('\n')}`);
+<style>@page{size:A4;margin:25mm 28mm}body{font:14pt/26pt FangSong,"仿宋",STFangsong,SimSun,serif;max-width:154mm;margin:24px auto;padding:0 16px;overflow-wrap:anywhere}p{margin:0}
+.title{font:22pt/1.5 SimHei,"Heiti SC",sans-serif;text-align:center;margin-bottom:18pt}.heading{font-family:SimHei,"Heiti SC",sans-serif;margin-top:10pt;break-after:avoid}
+.para{text-indent:2em;text-align:justify}.sign{text-align:right}.check{padding-left:1.5em;text-indent:-1.5em}.note{font-size:10.5pt;line-height:18pt;margin-top:12pt}.page{break-before:page;margin-top:48pt}
+@media print{body{margin:0;padding:0;max-width:none}.page{margin-top:0}}</style>
+${letterPages().map(b => `<p class="${b.kind}${b.page ? ' page' : ''}">${escape(b.text)}</p>`).join('')}`);
   win.document.close();
   win.focus();
   win.print();
@@ -264,7 +275,7 @@ onMounted(async () => {
     </section>
 
     <section id="tool-letter" v-reveal class="panel section">
-      <div class="panel-head"><h2>一键维权文书生成器</h2><span class="aside">3 步填报 · 生成《投诉举报书》与《电子取证清单》</span></div>
+      <div class="panel-head"><h2>一键维权文书生成器</h2><span class="aside">3 步填报 · 导出 Word，附《电子取证清单》</span></div>
       <div class="stepper">
         <span :class="{ on: step === 1 }">① 选择问题类型</span><span :class="{ on: step === 2 }">② 填写案情</span><span :class="{ on: step === 3 }">③ 投诉人与诉求</span><span :class="{ on: step === 4 }">生成文书</span>
       </div>
@@ -316,16 +327,21 @@ onMounted(async () => {
         <div class="full" style="display:flex;gap:8px"><button class="btn" type="button" @click="step = 2">上一步</button><button class="btn gold" type="button" @click="generate">生成文书</button></div>
       </div>
       <div v-else-if="letter" class="grid-2 letter-preview">
-        <div class="doc-paper">{{ letter.text }}</div>
+        <div class="doc-paper letter-paper"><p v-for="(b, i) in letter.blocks" :key="i" :class="b.kind">{{ b.text }}</p></div>
         <div>
+          <p v-if="letter.missing.length" class="note" style="margin-bottom:14px">还没填：{{ letter.missing.join('、') }}。可以<button type="button" class="law-link" @click="step = 2">返回补充</button>，也可以下载后在 Word 里填写。</p>
           <h3>电子取证清单</h3>
           <ul class="bullet" style="margin-top:6px"><li v-for="e in letter.evidence" :key="e">{{ e }}</li></ul>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">
-            <button class="btn primary" type="button" @click="printLetter">打印 / 另存为 PDF</button>
-            <button class="btn" type="button" @click="download">下载文本</button>
+            <button class="btn primary" type="button" @click="downloadWord">下载 Word</button>
+            <button class="btn" type="button" @click="printLetter">打印 / 另存为 PDF</button>
+            <button class="btn" type="button" @click="downloadText">下载文本</button>
             <button class="btn" type="button" @click="copy(letter.text, 'letter')">{{ copied === 'letter' ? '已复制' : '复制全文' }}</button>
-            <button class="btn ghost" type="button" @click="step = 1">重新填写</button>
+            <SpeakButton id="letter" :text="letter.text" label="朗读核对" />
+            <button class="btn ghost" type="button" @click="step = 2">返回修改</button>
           </div>
+          <p v-if="printBlocked" class="small muted" role="alert">浏览器拦截了打印窗口，请允许弹出窗口，或下载 Word 后打印。</p>
+          <p class="small muted" style="margin-top:10px">Word 和打印版都附取证清单，单独一页。文件在本机生成，姓名和联系方式不会上传。</p>
           <p class="note" style="margin-top:14px">提交前请核对事实与证据。也可直接通过 12315 平台或 12377 举报中心在线提交。</p>
         </div>
       </div>
@@ -364,7 +380,7 @@ onMounted(async () => {
     </section>
 
     <section id="tool-handbook" v-reveal class="panel section">
-      <div class="panel-head"><h2>广西生活高频法治避坑手册</h2></div>
+      <div class="panel-head"><h2>广西生活高频法治避坑手册</h2><SpeakButton :id="'handbook-' + scene.id" :text="scene.name + '。常见陷阱：' + scene.risks.join('；') + '。应对策略：' + scene.tips.join('；') + '。求助：' + scene.hotline + '。'" label="听读" /></div>
       <div class="handbook-tabs" role="tablist">
         <button v-for="h in HANDBOOK" :key="h.id" role="tab" type="button" :aria-selected="scene.id === h.id" @click="chooseScene(h)"><span>{{ h.icon }}</span>{{ h.name }}</button>
       </div>
@@ -374,9 +390,5 @@ onMounted(async () => {
         <div class="law-list"><LawCard v-for="l in lawsOf(scene.laws)" :key="l.id" :law="l" :plain="false" /></div>
       </div>
     </section>
-
-    <div v-reveal class="section">
-      <GameSlot title="数字民权反诈鉴真演练（邕城反诈局）" desc="呈现桂林文旅造谣图、桂柳话 AI 拟声诈骗录音、霸王隐私条款等高仿真生活陷阱，先肉眼甄别再开启 AI 透视揪出破绽，选对法条生成反击维权函。" />
-    </div>
   </div>
 </template>

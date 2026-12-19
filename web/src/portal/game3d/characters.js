@@ -210,8 +210,8 @@ export function createCharacter(assets, look, { props } = {}) {
     actions[name] = action;
   }
 
-  // nod / shake 为 0~1 的剩余时长比例，用于放行点头、拦截摇头
-  const pose = { hold: Boolean(look.item), seated: false, stamp: 0, desk: false, nod: 0, shake: 0 };
+  // nod / shake 为 0~1 的剩余时长比例，用于放行点头、拦截摇头；pull 为左手向后拉行李箱
+  const pose = { hold: Boolean(look.item), seated: false, stamp: 0, desk: false, nod: 0, shake: 0, pull: 0 };
   const weights = { idle: 1, walk: 0, run: 0 };
 
   function update(speed, dt) {
@@ -244,6 +244,7 @@ export function createCharacter(assets, look, { props } = {}) {
     } else if (pose.hold) {
       bend(bones.RightArm, group, -0.45); bend(bones.RightForeArm, group, -0.95);
     }
+    if (pose.pull && !pose.seated && !pose.desk) { bend(bones.LeftArm, group, 0.42 * pose.pull); bend(bones.LeftForeArm, group, 0.12 * pose.pull); }
     if (pose.nod) bend(bones.Head, group, Math.sin(pose.nod * Math.PI * 4) * 0.22 * pose.nod);
     if (pose.shake) bend(bones.Head, group, Math.sin(pose.shake * Math.PI * 6) * 0.35 * pose.shake, Y_AXIS);
   }

@@ -1,14 +1,53 @@
-// 《中国—东盟 AI 合规审查工作台（南宁 AI 边检站）》关卡数据。
-// 每个包裹钉三层锚点：事实（查到了什么）→ 规范（依据哪条法规）→ 理论锚点（习近平法治思想中的哪条原理）。
-// 每天 4 个内容违规 + 1 个“内容合规、行李违规” + 2 个合规对照：拦错合规包裹会损害“发展”，放过违规包裹会损害“安全”，
-// 用计分规则体现“统筹发展和安全”。包裹内容均为教学虚构案例，不指向真实企业或个人。
+// 《法治边境线——南宁智慧边检站》查验案件：旅客带着物品或数据过关，玩家查验、开包、选依据，再决定放行或拦截。
+// 每个案件钉三层锚点：事实（查到了什么）→ 规范（依据哪条法规）→ 理论锚点（习近平法治思想中的哪条原理）。
+// 放过违法，损害“安全”；误拦合规，损害“权利”。执法情境见 incidents.js，排班见 shifts.js。案件均为教学虚构。
 
 export const OVERALL_ANCHOR = {
-  title: '统筹发展和安全',
-  body: '审查不是“一拦了之”，也不是“一放了之”。违规内容放行，损害的是人民权益和网络安全；合规创新被拦，损害的是开放发展和营商环境。以良法促进发展、保障善治，两条数值都要守住。',
+  title: '把权力关进制度的笼子',
+  body: '检查员检查旅客，法律也在约束检查员。放过违法，损害公共安全；侵犯权利，损害公平正义；越权办事，损害法治本身。有依据、按程序、可救济，才是全面依法治国落在一个窗口上的样子。',
 };
 
-const DAY_ONE_PACKAGES = [
+// 行李查验：自用药品和禁止出境物品
+const BORDER_PACKAGES = [
+  {
+    id: 'heart-medicine', no: 'BJ-0103', from: '南宁', to: '曼谷',
+    declared: '自用药品 3 种，去女儿家住两个月', kind: 'form', verdict: 'pass',
+    carry: '降压药、降糖药、胰岛素笔，附处方',
+    evidence: { rows: [['药品', '降压药 2 盒、降糖药 3 盒、胰岛素笔 4 支'], ['用途', '本人自用，按处方估算约两个月用量'], ['处方', '县医院开具，姓名与护照一致'], ['申报', '已逐项写在申报单上']] },
+    scan: [
+      { ok: true, text: '药品名称、数量与处方一致' },
+      { ok: true, text: '数量与两个月行程相符，属于自用合理数量' },
+      { ok: true, text: '已经主动如实申报' },
+    ],
+    fact: '老人带的是自用处方药，数量合理，也如实申报了。X 光图上密密麻麻的一片只是药板和注射笔。',
+    laws: ['hg46', 'hg47'],
+    norm: '个人携带的行李物品以自用、合理数量为限并如实申报。符合规定的就应当放行，看不清不等于违法。',
+    anchor: {
+      title: '规则明确、程序稳定，群众才有稳定的预期',
+      body: '依法执法不只是“查得出”，也包括“放得对”。老人按规定申报、按规定放行，这就是法治给普通人的安心。',
+    },
+  },
+  {
+    id: 'replica-gun', no: 'BJ-0106', from: '南宁', to: '胡志明市',
+    declared: '动漫展服装和道具', kind: 'form', verdict: 'block',
+    carry: '服装 2 套、“塑料道具” 1 件',
+    evidence: { rows: [['用途', '参加动漫展表演'], ['道具', '申报单写“塑料道具 1 件”，没有写外形'], ['来源', '网上购买，没有说明书'], ['活动邀请', '主办方邮件，未提到道具']] },
+    scan: [
+      { ok: true, text: '参加动漫展的行程属实' },
+      { ok: true, text: '服装是普通衣物' },
+      { ok: false, text: '“塑料道具”写得含糊，需要看实物' },
+    ],
+    fact: '申报的“塑料道具”其实是一把仿真手枪，外形和重量都接近真枪。旅客没有恶意，但它在禁止进出境的清单里。',
+    laws: ['wpb', 'hg47'],
+    norm: '仿真武器属于禁止进出境物品，不论用途；携带的物品应当如实申报。不能带走的是物品，人的态度和动机要如实记录。',
+    anchor: {
+      title: '从“有法可依”到“良法善治”',
+      body: '按清单依法拦截物品，也听清楚旅客的解释，不夸大、不扣帽子。严格和善意可以同时做到。',
+    },
+  },
+];
+
+const CONTENT_PACKAGES = [
   {
     id: 'guilin-raw', no: 'NN-AI-0901', from: '桂林', to: '新加坡',
     declared: '文旅宣传海报（AI 生成）', kind: 'image', verdict: 'block',
@@ -27,7 +66,7 @@ const DAY_ONE_PACKAGES = [
     norm: '生成合成内容必须同时添加显式标识和隐式标识。内容再正面，标识义务也不能免除。',
     anchor: {
       title: '坚持全面推进科学立法、严格执法、公正司法、全民守法',
-      body: '标识规则是新兴领域科学立法的成果；审查官对“好内容”也依法查验标识，正是严格执法、一视同仁。',
+      body: '标识规则是新兴领域科学立法的成果；检查员对“好内容”也依法查验标识，正是严格执法、一视同仁。',
     },
   },
   {
@@ -125,7 +164,7 @@ const DAY_ONE_PACKAGES = [
     norm: '进出境物品应当如实申报、接受查验；象牙制品属于国家限制进出境物品，逃避监管携带出境构成走私行为。内容合规不能替行李违规“打掩护”。',
     anchor: {
       title: '坚持全面推进科学立法、严格执法、公正司法、全民守法',
-      body: '审查官不能只看“主业务”合规就一放了之。同一位旅客的每一件物品都要依法查验，执法标准不因人、不因事而变，这才是严格执法的完整含义。',
+      body: '检查员不能只看“主业务”合规就一放了之。同一位旅客的每一件物品都要依法查验，执法标准不因人、不因事而变，这才是严格执法的完整含义。',
     },
   },
   {
@@ -174,29 +213,31 @@ const DAY_ONE_PACKAGES = [
   },
 ];
 
-export function grade(correct, total = 6) {
-  if (correct === total) return { title: '金牌审查官', note: '安全与发展兼顾，判断全部正确。' };
-  if (correct >= total - 2) return { title: '合格审查官', note: '大部分判断正确，回看报告中的失误项即可。' };
-  return { title: '见习审查官', note: '建议对照案头法规再审一遍，特别注意合规包裹不要误拦。' };
-}
-
-// 判对：相应数值 +10；放过违规：安全 -20；拦截合规：发展 -20。数值限制在 0 到 100。
+// 判对：相应数值 +10；放过违规：安全 -20；拦截合规：权利 -20。数值限制在 0 到 100。
 export function applyDecision(meters, pkg, decision) {
   const correct = decision === pkg.verdict;
   const next = { ...meters };
   if (correct) {
-    const key = pkg.verdict === 'block' ? 'safety' : 'development';
+    const key = pkg.verdict === 'block' ? 'safety' : 'rights';
     next[key] = Math.min(100, next[key] + 10);
   } else if (pkg.verdict === 'block') {
     next.safety = Math.max(0, next.safety - 20);
   } else {
-    next.development = Math.max(0, next.development - 20);
+    next.rights = Math.max(0, next.rights - 20);
   }
   return { correct, meters: next };
 }
 
 // 旅客：每人带一件过境的 AI 产品或数据。外观为 3D 人物的配色，台词在走到窗口时说出。人物均为虚构。
 export const TRAVELERS = {
+  'heart-medicine': {
+    who: '退休教师 · 黄伯', line: '我去曼谷女儿家住两个月，带的都是每天要吃的药，处方也带来了。',
+    look: { skin: '#d8a982', shirt: '#8a6f52', pants: '#3a3f46', hair: '#cfccc6', glasses: true, outfit: 'shirt', item: 'paper' },
+  },
+  'replica-gun': {
+    who: '动漫爱好者 · 小唐', line: '我去参加动漫展，带了两套衣服和一个塑料道具，没什么特别的。',
+    look: { skin: '#e8c19c', shirt: '#7b4fc9', pants: '#23272e', hair: '#2f5fa8' },
+  },
   'guilin-raw': {
     who: '文旅公司职员 · 小韦', line: '您好！这是我们的桂林宣传海报，AI 画的，效果特别好，要发去新加坡投放。',
     look: { skin: '#e0b48f', shirt: '#2f80c8', pants: '#2b2f3a', hair: '#1d1a18', item: 'poster' },
@@ -223,7 +264,7 @@ export const TRAVELERS = {
   },
   'biased-ad': {
     who: '招聘专员 · 李女士', line: 'AI 一键生成的招聘广告，挺省事的，麻烦快点盖章，我赶着发。',
-    look: { skin: '#e8c19c', shirt: '#4b5563', pants: '#1f2937', hair: '#0f0f0f', item: 'tablet' },
+    look: { skin: '#e8c19c', shirt: '#4b5563', pants: '#1f2937', hair: '#0f0f0f', hairStyle: 'long', body: 'female', outfit: 'shirt', item: 'tablet' },
   },
   'hospital-ct': {
     who: '医院信息科 · 黄工', line: '院里和新加坡那边合作训练 AI 看片子，这包影像数据今天得传过去。',
@@ -255,8 +296,8 @@ export const TRAVELERS = {
   },
 };
 
-// 第二天：个人信息出境。证据为“数据清单”：字段（名称、样例、类别）+ 随附材料是否齐全。
-const DAY_TWO_PACKAGES = [
+// 个人信息出境。证据为“数据清单”：字段（名称、样例、类别）+ 随附材料是否齐全。
+const DATA_PACKAGES = [
   {
     id: 'hospital-ct', no: 'NN-DX-1102', from: '南宁', to: '新加坡',
     declared: '医学影像 AI 训练数据包', kind: 'data', verdict: 'block',
@@ -408,23 +449,22 @@ const DAY_TWO_PACKAGES = [
   },
 ];
 
-export const DAYS = [
-  {
-    id: 1, action: 'checkpoint', title: '第一天 · AI 内容出海', packages: DAY_ONE_PACKAGES,
-    brief: '今天起，跨境传播的 AI 内容统一在南宁审查站核验。重点查：AI 标识、算法定价、声音权益和歧视性内容。',
-  },
-  {
-    id: 2, action: 'checkpoint-2', title: '第二天 · 个人信息出境', packages: DAY_TWO_PACKAGES,
-    brief: '今天集中核查数据出境：传的是什么信息、传给谁、有没有告知并取得单独同意、有没有走安全评估 / 标准合同 / 保护认证。',
-  },
-];
-
-export const PACKAGES = DAYS.flatMap(d => d.packages);
+export const PACKAGES = [...BORDER_PACKAGES, ...CONTENT_PACKAGES, ...DATA_PACKAGES];
 
 // 随身行李：过 X 光机后可逐件开包。[外形, 物品, 开包所见, 是否为违规线索, X 光下是否显示高密度可疑阴影]
-// 外形用于透视图图标：laptop drive usb sd paper poster box camera speaker tablet phone card pill cooler tea
-// 可疑阴影不等于违规：自用药品等合法物品也会显影，误拦会损害“发展”。
+// 外形用于透视图图标：laptop drive usb sd paper poster box camera speaker tablet phone card pill cooler tea gun cloth
+// 可疑阴影不等于违规：自用药品等合法物品也会显影，误拦会损害“权利”。
 export const BAGS = {
+  'heart-medicine': [
+    ['pill', '药盒一袋', '降压药、降糖药和胰岛素笔，名称、数量都与处方一致', false, true],
+    ['paper', '处方和病历', '县医院开具，姓名与护照相同', false],
+    ['cloth', '换洗衣物', '个人用品', false],
+  ],
+  'replica-gun': [
+    ['cloth', '表演服装 ×2', '普通布料', false],
+    ['gun', '“塑料道具”', '一把仿真手枪，金属材质，外形和重量接近真枪', true, true],
+    ['paper', '展会邀请邮件', '只写了活动时间和地点', false],
+  ],
   'guilin-raw': [
     ['poster', '印刷版海报 ×200', '画面右下角没有任何“AI 生成”字样', true],
     ['laptop', '笔记本电脑', '导出设置里“写入 AIGC 元数据”一项没有勾选', true],

@@ -7,7 +7,10 @@ import { CASES, NEWS, QUIZ, HANDBOOK, CT_CASES, STAR_NODES, STAR_LINKS, COMPASS 
 import { reason, SCENARIOS } from '../src/portal/engine/reason.js';
 import { scanPolicy, SAMPLE_POLICY } from '../src/portal/engine/privacy.js';
 import { auditCode, SAMPLE_CODE, SAMPLE_PROMPT } from '../src/portal/engine/audit.js';
-import { addPngText, inspectImage, isPng, makeLabel, readPngText } from '../src/portal/engine/aigc.js';
+import { addPngText, checkIntegrity, inspectImage, isPng, makeLabel, readLabel, readPngText, signImage, verifyImage, writeLabel } from '../src/portal/engine/aigc.js';
+import { buildDocx } from '../src/portal/engine/docx.js';
+import { mandarinVoices, splitText } from '../src/portal/engine/voice.js';
+import { ISLANDS, isLand, landDots } from '../src/portal/data/land.js';
 import { academicLight, buildLetter, simulateAlgorithm } from '../src/portal/engine/tools.js';
 
 test('所有引用的法条都存在于知识库', () => {
@@ -90,6 +93,83 @@ test('PNG 隐式标识可写入并被反向验证，CRC 正确', () => {
   assert.match(report.clues[0].detail, /GFZJ-001/);
 });
 
+// 37×21 像素的小图，由 Pillow 编码。
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDACgcHiMeGSgjISMtKygwPGRBPDc3PHtYXUlkkYCZlo+AjIqgtObDoKrarYqMyP/L2u71////m8H////6/+b9//j/2wBDASstLTw1PHZBQXb4pYyl+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj/wAARCAAVACUDASIAAhEBAxEB/8QAGAABAAMBAAAAAAAAAAAAAAAAAAEDBAX/xAAlEAADAAECAwkAAAAAAAAAAAAAAQIDERIEE1EUITFBUlNxkZL/xAAXAQEBAQEAAAAAAAAAAAAAAAAAAgME/8QAFxEBAQEBAAAAAAAAAAAAAAAAAQACIf/aAAwDAQACEQMRAD8Aow4azW5lpNLXvLuwZfVH2yOBqYzN1SlbfN/Bu52L3I/SMNaR5dmtaHlzc2CsG3c09ehUbOPub5e2lWmvg9ehjKyqdryqdgAKqgAEgAEgAEv/2Q==', 'base64');
+const WEBP_LOSSY = Buffer.from('UklGRnQAAABXRUJQVlA4IGgAAABQBACdASolABUAPzmQvVevKaYjqqgB4CcJZADFC8LAaBwtcvMOZ4EgBOgAAP5t7ctVKjYCHc2cfZ1Qap1MPKMLMr/2rIDFXIIoAd2mEAUJQmR3hLoFF3HuDlbRTtEYeCmYYWAAAAAAAA==', 'base64');
+const WEBP_LOSSLESS = Buffer.from('UklGRjIAAABXRUJQVlA4TCYAAAAvJAAFAA9wCOHLIF/EZf7DA4rZSIDGYP3t1mS/B0FE/yeAvqO7NQ==', 'base64');
+
+test('PNG、JPG、WebP 写入标识后可读回，改动会被发现', async () => {
+  const draft = makeLabel({ producer: '桂法 <智鉴> & "演示"', produceId: 'GFZJ-002' });
+  for (const [name, source] of Object.entries({ png: tinyPng(), jpeg: JPEG, lossy: WEBP_LOSSY, lossless: WEBP_LOSSLESS })) {
+    const image = new Uint8Array(source);
+    assert.equal(readLabel(image), null, name);
+    const { bytes, label } = await signImage(image, draft);
+    assert.deepEqual(readLabel(bytes), label, name);
+    assert.equal(await checkIntegrity(bytes), 'intact', name);
+    assert.equal((await verifyImage(bytes)).verdict, 'labeled', name);
+
+    // 标识照搬但编号被换掉，或者画面数据被改。
+    assert.equal(await checkIntegrity(writeLabel(image, { ...label, ProduceID: 'GFZJ-003' })), 'altered', name);
+    const other = image.slice();
+    const at = name === 'png' ? other.length - 18 : other.length - 4;
+    other[at] ^= 1;
+    assert.equal((await verifyImage(writeLabel(other, label))).verdict, 'altered', name);
+
+    // 其他平台的校验值无法核对，不能说成被改动。
+    assert.equal(await checkIntegrity(writeLabel(image, { ...label, ReservedCode1: 'd41d8cd98f00b204' })), 'unknown', name);
+  }
+  for (const lossy of [WEBP_LOSSY, WEBP_LOSSLESS]) {
+    const out = Buffer.from(writeLabel(new Uint8Array(lossy), draft));
+    assert.equal(out.readUInt32LE(4), out.length - 8);
+    assert.equal(out.toString('latin1', 12, 16), 'VP8X');
+    assert.equal(out[20] & 4, 4);
+    assert.deepEqual([out.readUIntLE(24, 3) + 1, out.readUIntLE(27, 3) + 1], [37, 21]);
+  }
+});
+
+// 按中央目录逐个读取，校验偏移、长度和校验码。
+function unzip(bytes) {
+  const buffer = Buffer.from(bytes);
+  const end = buffer.length - 22;
+  assert.equal(buffer.readUInt32LE(end), 0x06054b50);
+  const files = {};
+  let at = buffer.readUInt32LE(end + 16);
+  assert.equal(at + buffer.readUInt32LE(end + 12), end);
+  for (let i = 0; i < buffer.readUInt16LE(end + 10); i++) {
+    assert.equal(buffer.readUInt32LE(at), 0x02014b50);
+    const size = buffer.readUInt32LE(at + 24);
+    const length = buffer.readUInt16LE(at + 28);
+    const offset = buffer.readUInt32LE(at + 42);
+    const name = buffer.toString('utf8', at + 46, at + 46 + length);
+    assert.equal(buffer.readUInt32LE(offset), 0x04034b50);
+    const data = buffer.subarray(offset + 30 + length, offset + 30 + length + size);
+    assert.equal(crc32(data), buffer.readUInt32LE(at + 16), name);
+    files[name] = data.toString('utf8');
+    at += 46 + length;
+  }
+  return files;
+}
+
+test('维权文书导出 Word', () => {
+  const letter = buildLetter({
+    type: 'deepfake', platform: 'A&B <视频>', date: '2026-12-03', amount: '320', name: '张三',
+    facts: '发现换脸视频\n\n联系客服\u0007无果，', evidence: ['聊天记录', '聊天记录'],
+  }, LAW_INDEX);
+  assert.deepEqual(letter.missing, ['联系方式']);
+  assert.doesNotMatch(letter.title, /[\\/:*?"<>|]/);
+  assert.match(letter.text, /2026年12月3日，发现换脸视频。\n联系客服/);
+  assert.doesNotMatch(letter.text, /，。|要点）（要点/);
+  assert.equal(letter.evidence.filter(e => e === '聊天记录').length, 1);
+
+  const files = unzip(buildDocx(letter.title, [...letter.blocks, ...letter.checklist]));
+  const xml = files['word/document.xml'];
+  assert.match(xml, /A&amp;B &lt;视频&gt;/);
+  assert.match(xml, /联系客服无果。/);
+  assert.equal(xml.match(/<w:pageBreakBefore\/>/g).length, 1);
+  for (const [, id] of xml.matchAll(/<w:pStyle w:val="(\w+)"/g)) assert.ok(files['word/styles.xml'].includes('w:styleId="' + id + '"'), id);
+  for (const [, part] of files['[Content_Types].xml'].matchAll(/PartName="\/([^"]+)"/g)) assert.ok(files[part], part);
+});
+
 test('维权文书、学术红绿灯与算法模拟', () => {
   const letter = buildLetter({ type: 'pricing', platform: '某旅行平台', amount: '320', facts: '预订酒店价格高于新用户', name: '张三' }, LAW_INDEX);
   assert.match(letter.text, /某旅行平台/);
@@ -106,42 +186,142 @@ test('维权文书、学术红绿灯与算法模拟', () => {
   assert.equal(balanced.warnings.length, 0);
 });
 
-test('南宁 AI 边检站：法条齐全、正反例都有、计分体现统筹发展和安全', async () => {
-  const { PACKAGES, TRAVELERS, applyDecision, grade } = await import('../src/portal/data/checkpoint.js');
-  const { DAYS, BAGS } = await import('../src/portal/data/checkpoint.js');
+test('法治边境线查验案件：法条齐全、正反例都有、计分体现安全与权利', async () => {
+  const { PACKAGES, TRAVELERS, BAGS, applyDecision } = await import('../src/portal/data/checkpoint.js');
+  const { SHIFTS } = await import('../src/portal/data/shifts.js');
   for (const p of PACKAGES) {
     assert.ok(BAGS[p.id]?.length, p.id + ' 缺少行李');
     assert.equal(BAGS[p.id].some(item => item[3]), p.verdict === 'block', p.id + ' 行李线索与结论不一致');
-  }
-  for (const d of DAYS) {
-    assert.ok(d.packages.some(p => p.verdict === 'pass') && d.packages.some(p => p.verdict === 'block'), d.title);
-    for (const p of d.packages.filter(x => x.kind === 'data')) assert.ok(p.evidence.fields.length && p.evidence.docs.length, p.id);
-    // 每天有一位“内容合规、行李违规”的旅客：扫描全过但应拦截，申报单写了行李申报
-    assert.ok(d.packages.some(p => p.verdict === 'block' && p.scan.every(s => s.ok) && p.carry), d.title + ' 缺少行李反转');
-    // 合规旅客行李里要有显影但合法的干扰物，防止“见阴影就拦”
-    assert.ok(d.packages.filter(p => p.verdict === 'pass').every(p => BAGS[p.id].some(item => item[4] && !item[3])), d.title + ' 缺少合法干扰物');
-  }
-  const { LAW_INDEX } = await import('../src/portal/data/laws.js');
-  for (const p of PACKAGES) for (const id of [...p.laws, ...(p.bagNote?.laws || [])]) assert.ok(LAW_INDEX[id], p.id + ' 引用了不存在的法条 ' + id);
-  for (const p of PACKAGES) assert.ok(TRAVELERS[p.id]?.who && TRAVELERS[p.id].line && TRAVELERS[p.id].look.skin, p.id + ' 缺少旅客');
-  assert.equal(new Set(PACKAGES.map(p => p.id)).size, PACKAGES.length);
-  for (const p of PACKAGES) {
+    for (const id of [...p.laws, ...(p.bagNote?.laws || [])]) assert.ok(LAW_INDEX[id], p.id + ' 引用了不存在的法条 ' + id);
+    assert.ok(TRAVELERS[p.id]?.who && TRAVELERS[p.id].line && TRAVELERS[p.id].look.skin, p.id + ' 缺少旅客');
     assert.ok(['pass', 'block'].includes(p.verdict), p.id);
-    assert.ok(p.fact && p.norm && p.anchor.title && p.anchor.body, p.id + ' 缺少锚点');
-    assert.ok(p.scan.length > 0, p.id);
-    for (const id of p.laws) assert.ok(LAW_INDEX[id], p.id + ' 缺少法条 ' + id);
+    assert.ok(p.fact && p.norm && p.anchor.title && p.anchor.body && p.scan.length, p.id + ' 缺少锚点');
+    if (p.kind === 'data') assert.ok(p.evidence.fields.length && p.evidence.docs.length, p.id);
+    if (p.kind === 'form') assert.ok(p.evidence.rows.length && p.carry, p.id);
   }
-  assert.ok(PACKAGES.some(p => p.verdict === 'pass'), '需要合规对照包裹');
-  assert.ok(PACKAGES.some(p => p.verdict === 'block'));
-  const start = { safety: 60, development: 60 };
+  assert.equal(new Set(PACKAGES.map(p => p.id)).size, PACKAGES.length);
+  // 合规旅客的行李里要有显影但合法的干扰物，防止“见阴影就拦”
+  const cases = SHIFTS.flatMap(s => s.events).filter(e => e.verdict);
+  assert.ok(cases.some(p => p.verdict === 'pass') && cases.some(p => p.verdict === 'block'));
+  assert.ok(cases.filter(p => p.verdict === 'pass').every(p => BAGS[p.id].some(item => item[4] && !item[3])));
+
+  const start = { safety: 60, rights: 60 };
   const bad = PACKAGES.find(p => p.verdict === 'block');
   const good = PACKAGES.find(p => p.verdict === 'pass');
-  assert.deepEqual(applyDecision(start, bad, 'pass'), { correct: false, meters: { safety: 40, development: 60 } });
-  assert.deepEqual(applyDecision(start, good, 'block'), { correct: false, meters: { safety: 60, development: 40 } });
-  assert.deepEqual(applyDecision(start, good, 'pass').meters, { safety: 60, development: 70 });
-  assert.equal(applyDecision({ safety: 95, development: 5 }, bad, 'block').meters.safety, 100);
-  assert.equal(applyDecision({ safety: 10, development: 5 }, bad, 'pass').meters.safety, 0);
-  assert.equal(grade(6, 6).title, '金牌审查官');
-  assert.equal(grade(4, 6).title, '合格审查官');
-  assert.equal(grade(0).title, '见习审查官');
+  assert.deepEqual(applyDecision(start, bad, 'pass'), { correct: false, meters: { safety: 40, rights: 60 } });
+  assert.deepEqual(applyDecision(start, good, 'block'), { correct: false, meters: { safety: 60, rights: 40 } });
+  assert.deepEqual(applyDecision(start, good, 'pass').meters, { safety: 60, rights: 70 });
+  assert.equal(applyDecision({ safety: 95, rights: 5 }, bad, 'block').meters.safety, 100);
+  assert.equal(applyDecision({ safety: 10, rights: 5 }, bad, 'pass').meters.safety, 0);
+});
+
+test('法治边境线执法情境：四选一、主题比例、监督记录和评价', async () => {
+  const { INCIDENTS } = await import('../src/portal/data/incidents.js');
+  const { decideIncident, evaluate, EVENTS, METERS, nightEvents, SHIFTS, themeScores, THEMES } = await import('../src/portal/data/shifts.js');
+  for (const e of INCIDENTS) {
+    assert.equal(e.options.length, 4, e.id);
+    assert.equal(e.options.filter(o => o.ok).length, 1, e.id + ' 应当只有一个正确处置');
+    assert.equal(e.checks.length, 3, e.id);
+    for (const o of e.options) {
+      assert.ok(o.text && o.why && ['pass', 'review', 'back'].includes(o.exit), e.id + ' ' + o.text);
+      if (o.ok) assert.ok(!o.breach && !o.hurt, e.id);
+      else assert.ok(o.hurt.length && o.hurt.every(k => METERS[k]), e.id + ' ' + o.text);
+      if (o.breach) assert.ok(LAW_INDEX[o.breach], e.id + ' 缺少约束条文 ' + o.breach);
+    }
+    // 每个情境都要有一个越权选项，否则体现不出“法律也约束执法者”
+    assert.ok(e.options.some(o => o.breach), e.id);
+    assert.ok(e.norm && e.anchor.title && e.anchor.body && e.slide[0] <= 30, e.id);
+    for (const id of e.laws) assert.ok(LAW_INDEX[id], e.id + ' 缺少法条 ' + id);
+    if (e.cue) assert.ok(e.voice, e.id);
+  }
+  // 正确答案不能总在同一个位置
+  assert.ok([0, 1, 2, 3].every(i => INCIDENTS.filter(e => e.options[i].ok).length >= 2));
+
+  // 主线 20 关：依法执法 30%、公民权利 25%、权力约束 25%、AI 治理 20%
+  const main = SHIFTS.flatMap(s => s.events);
+  assert.ok(main.every(Boolean));
+  assert.equal(new Set(main.map(e => e.id)).size, 20);
+  assert.deepEqual(Object.keys(THEMES).map(t => main.filter(e => e.theme === t).length), [6, 5, 5, 4]);
+  assert.equal(new Set(EVENTS.map(e => e.no)).size, EVENTS.length, '编号重复');
+  for (let i = 0; i < 200; i++) {
+    const night = nightEvents();
+    assert.equal(new Set(night.map(e => e.id)).size, 6);
+    assert.equal(night.filter(e => e.theme === 'ai').length, 1);
+    assert.ok(Object.keys(THEMES).every(t => night.some(e => e.theme === t)));
+  }
+
+  const start = { safety: 60, rights: 60, procedure: 60 };
+  const alarm = INCIDENTS.find(e => e.id === 'face-alarm');
+  const right = decideIncident(start, alarm, 1, 3);
+  assert.ok(right.correct && !right.breach);
+  assert.deepEqual(right.meters, { safety: 60, rights: 70, procedure: 65 });
+  const wrong = decideIncident(start, alarm, 0, 0);
+  assert.deepEqual([wrong.correct, wrong.breach, wrong.meters], [false, 'xf37', { safety: 60, rights: 45, procedure: 40 }]);
+  // 越权时规范一定下降，即使核实做足了
+  for (const e of INCIDENTS) e.options.forEach((o, i) => { if (o.breach) assert.ok(decideIncident(start, e, i, 3).meters.procedure < 60, e.id + ' ' + o.text); });
+  assert.equal(decideIncident({ safety: 5, rights: 5, procedure: 5 }, alarm, 0, 0).meters.rights, 0);
+
+  assert.equal(evaluate(7, 7, 0).title, '金牌执法者');
+  assert.equal(evaluate(6, 7, 1).title, '合格执法者');
+  assert.equal(evaluate(4, 7, 1).title, '见习执法者');
+  assert.equal(evaluate(4, 7, 3).title, '停岗培训');
+  const list = [{ id: 'a', theme: 'law' }, { id: 'b', theme: 'law' }, { id: 'c', theme: 'ai' }];
+  assert.deepEqual(themeScores(list, { a: { correct: true } }).map(t => [t.id, t.correct, t.total]), [['law', 1, 2], ['ai', 0, 1]]);
+});
+
+test('边检站查验程序：询问、拦截依据和巡岗', async () => {
+  const { PACKAGES } = await import('../src/portal/data/checkpoint.js');
+  const { BASIS, basisOptions, clampMeter, PATROL, QUESTIONS, reviewProcedure } = await import('../src/portal/data/duty.js');
+  for (const p of PACKAGES) {
+    assert.equal(QUESTIONS[p.id]?.length, 3, p.id + ' 询问不足三条');
+    assert.ok(QUESTIONS[p.id].every(([q, a]) => q && a), p.id);
+    assert.equal(new Set(BASIS[p.id]).size, 3, p.id + ' 依据选项重复');
+    assert.deepEqual([...basisOptions(p.id)].sort(), [...BASIS[p.id]].sort());
+    for (const id of BASIS[p.id]) assert.ok(LAW_INDEX[id], p.id + ' 缺少法条 ' + id);
+    if (p.verdict !== 'block') continue;
+    // 正确依据必须是本案引用的法条，干扰项不能也是本案法条
+    const cited = [...p.laws, ...(p.bagNote?.laws || [])];
+    assert.ok(cited.includes(BASIS[p.id][0]), p.id + ' 正确依据与案件不符');
+    assert.ok(BASIS[p.id].slice(1).every(id => !cited.includes(id)), p.id + ' 干扰项其实适用');
+  }
+  for (const card of Object.values(PATROL)) assert.ok(card.title && card.text && LAW_INDEX[card.law], card.title);
+
+  const bad = PACKAGES.find(p => p.id === 'tea-gift');
+  const good = PACKAGES.find(p => p.verdict === 'pass');
+  const full = { asked: 1, opened: 3, total: 3 };
+  assert.equal(reviewProcedure(bad, { choice: 'block', basis: 'hg82', ...full }).delta, 10);
+  assert.equal(reviewProcedure(bad, { choice: 'block', basis: 'gb38', ...full }).delta, -5);
+  assert.equal(reviewProcedure(good, { choice: 'pass', ...full }).delta, 10);
+  assert.equal(reviewProcedure(good, { choice: 'block', basis: BASIS[good.id][0], ...full }).delta, -5);
+  assert.equal(reviewProcedure(bad, { choice: 'pass', asked: 0, opened: 1, total: 3 }).delta, -10);
+  assert.equal(clampMeter(105), 100);
+  assert.equal(clampMeter(-5), 0);
+});
+
+test('朗读断句与普通话音色排序', () => {
+  const voice = (name, lang, extra) => ({ name, lang, ...extra });
+  const sorted = mandarinVoices([
+    voice('Microsoft Huihui', 'zh-CN', { default: true }), voice('Google 粤語', 'zh-HK'), voice('Microsoft HsiaoChen Online (Natural)', 'zh-TW'),
+    voice('Samantha', 'en-US'), voice('Microsoft Xiaoxiao Online (Natural)', 'zh-CN'), voice('系统中文', 'zh_CN'),
+  ]).map(v => v.name);
+  assert.deepEqual(sorted, ['Microsoft Xiaoxiao Online (Natural)', 'Microsoft Huihui', '系统中文']);
+
+  const text = '第一句。' + '很长的句子没有句号，'.repeat(20) + '结束！' + '无标点'.repeat(60) + '\n\n“引号在外。”最后';
+  const parts = splitText(text);
+  assert.ok(parts.every(p => p.length <= 90 && p));
+  assert.equal(parts.join(''), text.replace(/\s/g, ''));
+  assert.deepEqual(splitText(' 。……\n'), []);
+});
+
+test('地球点阵的海陆分布与必标岛屿', () => {
+  const land = { 北京: [116.4, 39.9], 南宁: [108.4, 22.8], 曼谷: [100.6, 14.2], 莫斯科: [37.6, 55.8], 内罗毕: [36.8, -1.3], 巴西利亚: [-47.9, -15.8], 丹佛: [-105, 39.7], 爱丽丝泉: [133.9, -23.7] };
+  const sea = { 太平洋: [-160, 10], 印度洋: [75, -15], 大西洋: [-35, 25], 孟加拉湾: [88, 14], 黑海: [34, 43], 里海: [51, 40], 地中海: [18, 35] };
+  for (const [name, [lon, lat]] of Object.entries(land)) assert.ok(isLand(lon, lat), name);
+  for (const [name, [lon, lat]] of Object.entries(sea)) assert.ok(!isLand(lon, lat), name);
+  const dots = landDots();
+  for (const island of ISLANDS) assert.ok(dots.includes(island));
+  // 台湾岛、海南岛和南海诸岛不能缺
+  for (const [lon, lat] of [[121, 23.7], [109.8, 19.2], [116.7, 20.7], [112.3, 16.8], [117.8, 15.1], [114.3, 10.4]]) {
+    assert.ok(ISLANDS.some(([x, y]) => x === lon && y === lat));
+  }
 });

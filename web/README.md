@@ -19,9 +19,24 @@ npm run dev
 
 门户启动时读取 `GET /api/portal/content`：首页热点、热榜、每日题目和全球法眼资讯使用后台已发布的内容，新增法条并入本地法条库，被关闭的千问功能会隐藏入口。后端不可用时继续使用 `src/portal/data` 里的内置内容。
 
-## 3D 边检站游戏的素材
+## 法治边境线——南宁智慧边检站（3D 游戏）
+
+主线是全面依法治国，AI 只是其中一类情境：玩家检查旅客，法律也约束玩家。三天主线共 20 关，按主题分配为依法执法 30%、公民权利 25%、权力约束 25%、AI 治理 20%；雨夜班从全部 30 关里随机抽 6 关，四个主题都有，AI 占一关。测试会检查这个比例。
+
+- `data/incidents.js`：执法情境，先核实再四选一。每个错误选项写明后果，越权的选项用 `breach` 标出约束执法者的条文。
+- `data/checkpoint.js`、`data/duty.js`：查验案件，以及询问、拦截依据和巡岗点。
+- `data/shifts.js`：排班、判分、评价。只要有越权记录，就不能评为金牌。
+- 情境、人物和对话为教学虚构，把边检、海关等机关的职责合在一个岗位上。法条原文在 `backend/knowledge/laws.mjs`，都附官方来源链接。理论锚点注明对应课件《专题04》的页码。
+
+素材说明：
 
 人物模型和动画来自 Kenney 的 Animated Characters Protagonists（CC0，www.kenney.nl），放在 `public/models/kenney/`，许可见同目录 `License.txt`。人物外观（制服、发型、头巾等）由 `src/portal/game3d/characters.js` 在运行时绘制，音效由 `sfx.js` 用 WebAudio 合成，不加载音频文件。模型加载失败时自动退回几何体人物。
+
+大厅、窗外街景、X 光图和所有贴图都由代码生成，不加载图片。代码分工：`world.js` 负责人物、输入和镜头，`hall.js`、`stations.js`、`outside.js` 搭建场景，`people.js` 生成人物和导览机器人，`effects.js` 管理画质，`xray.js` 绘制透视图。电脑默认高画质（倒影、环境光遮蔽、泛光），帧率持续偏低时自动降级，最后切换到流畅模式；触屏设备默认流畅模式，点地面走动。
+
+新增查验案件时，`checkpoint.js` 和 `duty.js` 两处都要补；新增情境只改 `incidents.js`，再排进 `shifts.js`。`npm test` 会检查内容是否齐全、引用的法条是否存在。
+
+首页地球使用 NASA Earth Observatory 的 Blue Marble 影像，放在 `public/earth/`，来源和处理方式见同目录 `SOURCE.txt`。渲染代码在 `src/portal/earth.js`，不依赖 three。浏览器不支持 WebGL2 或影像加载失败时，改画 `data/land.js` 的陆地点阵。影像和点阵都不含国界。
 
 ## 人机共审 · 模拟法庭
 
@@ -58,5 +73,3 @@ npm run dev
 - `store.js`：皮肤、角色、徽章和使用次数，保存在浏览器 localStorage。
 
 真实联调时在后端配置百炼密钥并重启，前端运行 `npm run dev`。模拟后端默认不接入千问。首页「仅本地速查」和隐私协议「本地扫描」不调用模型。
-
-各频道的互动游戏还在组内商定，页面上以“互动游戏 · 待定”占位。

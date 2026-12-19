@@ -8,7 +8,7 @@ const KEY = 'gfzj.state';
 export const BADGES = [
   { id: 'home', name: '每日明法章', place: '首页', need: 1, tip: '完成一次“今日法治情景盲盒”' },
   { id: 'history', name: '法脉溯源章', place: '频道一 · 法脉长河', need: 2, tip: '浏览编年史节点、星图或判例卷宗' },
-  { id: 'global', name: '全球法眼章', place: '频道二 · 全球法眼', need: 2, tip: '阅读资讯、查看东盟地图、治理矩阵或完成边检站值班' },
+  { id: 'global', name: '全球法眼章', place: '频道二 · 全球法眼', need: 2, tip: '阅读资讯、查看东盟地图、治理矩阵或在法治边境线值班' },
   { id: 'popular', name: '桂智普法章', place: '频道三 · 桂智普法', need: 2, tip: '使用普法台、照妖镜、文书生成器等工具' },
   { id: 'compliance', name: '合规匠心章', place: '频道四 · 合规工坊', need: 2, tip: '完成鉴真、水印签发、代码审计或体检' },
   { id: 'ethics', name: '智理向善章', place: '频道五 · 智理伦理', need: 2, tip: '调节算法滑块、参与思辨、模拟法庭或签署公约' },
@@ -37,6 +37,7 @@ export const state = reactive({
   counters: { checks: 0, lessons: 0, ...saved.counters },
   pledges: saved.pledges || [],
   quizDay: saved.quizDay || '',
+  speech: { voice: '', rate: 1, ...saved.speech },
 });
 
 watch(state, value => {
